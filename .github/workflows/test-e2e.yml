@@ -1,0 +1,71 @@
+name: E2E Tests (GPUI Headless + Mobile Simulators)
+
+on:
+  pull_request:
+  workflow_dispatch:
+  push:
+    branches: ["main"]
+
+jobs:
+  # Fast, deterministic GPUI headless E2E tests covering all 7 user flows + widget sync
+  gpui-headless-e2e:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Linux GPUI system libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libxkbcommon-x11-dev libfreetype-dev libfontconfig1-dev pkg-config
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Run Rust unit & GPUI headless E2E flows
+        run: cargo test --test e2e_flows -- --nocapture
+
+  # iOS Simulator Maestro E2E run
+  ios-simulator-e2e:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios-sim
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Install XcodeGen & Maestro
+        run: |
+          brew install xcodegen
+          curl -fsSL https://get.maestro.mobile.dev | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+
+      - name: Build Rust static library for iOS Simulator
+        run: cargo build --lib --target aarch64-apple-ios-sim
+
+      - name: Build iOS Simulator app (with ScheduliWidget extension)
+        working-directory: ios
+        env:
+          SKIP_RUST_PREBUILD: "1"
+        run: |
+          xcodegen generate --spec project.yml
+          xcodebuild build \
+            -project Scheduli.xcodeproj \
+            -scheme Scheduli \
+            -configuration Debug \
+            -sdk iphonesimulator \
+            -destination "generic/platform=iOS Simulator" \
+            -derivedDataPath "${RUNNER_TEMP}/DerivedData" \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Boot iOS Simulator & run Maestro E2E flows
+        run: |
+          UDID=$(xcrun simctl list devices available | grep -m1 "iPhone" | grep -oE "[A-F0-9-]{36}")
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl install "$UDID" "${RUNNER_TEMP}/DerivedData/Build/Products/Debug-iphonesimulator/Scheduli.app"
+          maestro test .maestro/

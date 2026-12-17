@@ -1,0 +1,16 @@
+appId: com.scheduli.schedulimobile
+---
+- clearState
+- launchApp
+- extendedWaitUntil:
+    visible:
+      text: "Scheduli"
+    timeout: 60000
+- tapOn: "Settings"
+- tapOn: "Dark Mode"
+- tapOn: "Home"
+- tapOn: "Schedule"
+- tapOn: "Settings"
+- tapOn: "General"
+- tapOn: "Settings"
+- tapOn: "Routines"

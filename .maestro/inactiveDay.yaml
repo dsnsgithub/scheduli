@@ -1,0 +1,14 @@
+appId: com.scheduli.schedulimobile
+---
+- clearState
+- launchApp
+- extendedWaitUntil:
+    visible:
+      text: "Scheduli"
+    timeout: 60000
+- tapOn: "Settings"
+- tapOn: "Inactive Days"
+- tapOn: "Add"
+- tapOn: "Save"
+- tapOn: "Home"
+- tapOn: "Important Dates"

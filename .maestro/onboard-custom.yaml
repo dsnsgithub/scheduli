@@ -1,0 +1,11 @@
+appId: com.scheduli.schedulimobile
+---
+- clearState
+- launchApp
+- extendedWaitUntil:
+    visible:
+      text: "Scheduli"
+    timeout: 60000
+- tapOn: "Create New Schedule"
+- assertVisible: "Routines"
+- assertVisible: "Routine 1"

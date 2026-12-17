@@ -1,0 +1,17 @@
+appId: com.scheduli.schedulimobile
+---
+- clearState
+- launchApp
+- extendedWaitUntil:
+    visible:
+      text: "Scheduli"
+    timeout: 60000
+- tapOn: "Settings"
+- tapOn: "Import Schedule"
+- tapOn: "Default Schedule"
+- tapOn: "Schedule"
+- assertVisible: "Today's Schedule"
+- tapOn: "1st period"
+- inputText: "Calculus Test"
+- tapOn: "Save"
+- assertVisible: "Calculus Test"

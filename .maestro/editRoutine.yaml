@@ -1,0 +1,20 @@
+appId: com.scheduli.schedulimobile
+---
+- clearState
+- launchApp
+- extendedWaitUntil:
+    visible:
+      text: "Scheduli"
+    timeout: 60000
+- tapOn: "Settings"
+- tapOn: "Import Schedule"
+- tapOn: "Dougherty Valley High School"
+- tapOn: "Settings"
+- tapOn: "Routines"
+- assertVisible: "Wednesday Block"
+- assertVisible: "Thursday Block"
+- tapOn: "Minimum Day"
+- tapOn: "Add Event"
+- inputText: "Event 1testing"
+- tapOn: "Save"
+- assertVisible: "Event 1testing"

@@ -1,0 +1,15 @@
+appId: com.scheduli.schedulimobile
+---
+- clearState
+- launchApp
+- extendedWaitUntil:
+    visible:
+      text: "Scheduli"
+    timeout: 60000
+- tapOn: "Settings"
+- tapOn: "Import Schedule"
+- tapOn: "Default Schedule"
+- tapOn: "Routine 1"
+- tapOn: "Sat"
+- tapOn: "Home"
+- tapOn: "Important Dates"
