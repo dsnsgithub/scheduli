@@ -1,4 +1,4 @@
-name: E2E Tests (Web + Mobile GPUI & Maestro)
+name: E2E Tests (Maestro on Android Emulator + GPUI Headless E2E)
 
 on:
   push:
@@ -34,8 +34,91 @@ jobs:
       - name: Run Web & Mobile GPUI E2E test suites
         run: cargo test --workspace --tests
 
-  ios-simulator-maestro:
-    name: iOS Simulator Maestro E2E (Mobile)
+  android-maestro-e2e:
+    name: Android Emulator Maestro E2E (All 7 Flows via GpuiInputActivity + AccessKit)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Enable KVM for hardware-accelerated Android Emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Set up Android SDK & NDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install NDK 27
+        run: sdkmanager "ndk;27.2.12479018"
+
+      - name: Install Rust x86_64 Android target
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-linux-android
+
+      - name: Cache Cargo dependencies
+        uses: Swatinem/rust-cache@v2
+
+      - name: Install cargo-ndk
+        run: cargo install cargo-ndk --locked
+
+      - name: Compile libscheduli_mobile_gpui.so (x86_64 for Emulator)
+        env:
+          ANDROID_NDK_HOME: ${{ env.ANDROID_SDK_ROOT }}/ndk/27.2.12479018
+        run: |
+          cargo ndk \
+            -t x86_64 \
+            -o apps/mobile/android/app/src/main/jniLibs \
+            build -p scheduli-mobile-gpui --release
+
+      - name: Build Debug APK (with GpuiInputActivity AccessKit bridge)
+        working-directory: apps/mobile/android
+        run: |
+          chmod +x gradlew || gradle wrapper --gradle-version 8.10.2
+          ./gradlew assembleDebug
+
+      - name: Install Maestro CLI
+        run: |
+          curl -fsSL https://github.com/mobile-dev-inc/maestro/releases/download/cli-2.8.0/maestro.zip -o "$RUNNER_TEMP/maestro.zip"
+          unzip -q "$RUNNER_TEMP/maestro.zip" -d "$HOME"
+          echo "$HOME/maestro/bin" >> "$GITHUB_PATH"
+
+      - name: Boot Android Emulator & Run All 7 Maestro E2E Flows
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
+          script: |
+            adb install -r apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk
+            MAESTRO_DRIVER_STARTUP_TIMEOUT=120000 maestro test apps/mobile/.maestro/
+
+      - name: Upload Maestro debug artifacts on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: maestro-android-debug
+          path: |
+            ~/.maestro/tests
+          if-no-files-found: ignore
+          retention-days: 3
+
+  ios-simulator-build-check:
+    name: iOS Simulator Build Verification (gpui-mobile)
+    # Note: upstream gpui-mobile exposes AccessKit on Android (GpuiInputActivity)
+    # but does not yet implement a UIAccessibility bridge on iOS, so Maestro E2E
+    # runs on Android Emulator above while iOS verifies full Simulator compilation.
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
@@ -45,11 +128,8 @@ jobs:
         with:
           targets: aarch64-apple-ios-sim
 
-      - name: Install XcodeGen & Maestro
-        run: |
-          brew install xcodegen
-          curl -Ls "https://get.maestro.mobile.dev" | bash
-          echo "$HOME/.maestro/bin" >> $GITHUB_PATH
+      - name: Install XcodeGen
+        run: brew install xcodegen
 
       - name: Build Rust staticlib for iOS Simulator
         run: |
@@ -57,7 +137,7 @@ jobs:
           mkdir -p apps/mobile/ios/libs/sim
           cp target/aarch64-apple-ios-sim/release/libscheduli_mobile_gpui.a apps/mobile/ios/libs/sim/
 
-      - name: Generate Xcode project & build Simulator app
+      - name: Generate Xcode project & build Simulator .app
         working-directory: apps/mobile/ios
         run: |
           xcodegen generate
@@ -67,11 +147,3 @@ jobs:
             -configuration Release \
             -derivedDataPath build \
             CODE_SIGNING_ALLOWED=NO
-
-      - name: Boot Simulator, install app, and run Maestro flows
-        run: |
-          UDID=$(xcrun simctl list devices available | grep -m1 "iPhone 16" | sed -E 's/.*\(([A-F0-9-]+)\).*/\1/')
-          xcrun simctl boot "$UDID"
-          xcrun simctl bootstatus "$UDID" -b
-          xcrun simctl install "$UDID" apps/mobile/ios/build/Build/Products/Release-iphonesimulator/ScheduliMobile.app
-          maestro test apps/mobile/.maestro/

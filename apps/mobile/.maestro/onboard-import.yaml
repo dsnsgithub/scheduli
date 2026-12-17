@@ -7,5 +7,5 @@ appId: com.scheduli.schedulimobile
       text: "Scheduli"
     timeout: 60000
 - tapOn: "Import Schedule"
-- tapOn: "Dougherty Valley High School"
+- tapOn: "Import Dougherty Valley High School"
 - assertVisible: "Important Dates"

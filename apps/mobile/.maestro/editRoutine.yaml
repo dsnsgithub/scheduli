@@ -8,7 +8,7 @@ appId: com.scheduli.schedulimobile
     timeout: 60000
 - tapOn: "Settings"
 - tapOn: "Import Schedule"
-- tapOn: "Dougherty Valley High School"
+- tapOn: "Import Dougherty Valley High School"
 - tapOn: "Settings"
 - tapOn: "Routines"
 - assertVisible: "Wednesday Block"

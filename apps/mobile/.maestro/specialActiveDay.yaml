@@ -8,7 +8,7 @@ appId: com.scheduli.schedulimobile
     timeout: 60000
 - tapOn: "Settings"
 - tapOn: "Import Schedule"
-- tapOn: "Default Schedule"
+- tapOn: "Import Default Schedule"
 - tapOn: "Routine 1"
 - tapOn: "Sat"
 - tapOn: "Home"

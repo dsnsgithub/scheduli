@@ -8,10 +8,10 @@ appId: com.scheduli.schedulimobile
     timeout: 60000
 - tapOn: "Settings"
 - tapOn: "Import Schedule"
-- tapOn: "Default Schedule"
+- tapOn: "Import Default Schedule"
 - tapOn: "Schedule"
 - assertVisible: "Today's Schedule"
-- tapOn: "1st period"
+- tapOn: "Event 1"
 - inputText: "Calculus Test"
 - tapOn: "Save"
 - assertVisible: "Calculus Test"

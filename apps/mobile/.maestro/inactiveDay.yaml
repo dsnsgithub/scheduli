@@ -7,6 +7,9 @@ appId: com.scheduli.schedulimobile
       text: "Scheduli"
     timeout: 60000
 - tapOn: "Settings"
+- tapOn: "Import Schedule"
+- tapOn: "Import Default Schedule"
+- tapOn: "Settings"
 - tapOn: "Inactive Days"
 - tapOn: "Add"
 - tapOn: "Save"

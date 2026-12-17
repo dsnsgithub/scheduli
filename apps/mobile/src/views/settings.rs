@@ -754,11 +754,22 @@ fn render_inactive_days(app: &MobileApp, cx: &mut Context<MobileApp>) -> impl In
                             this.sheet = ActiveSheet::AddInactiveDay;
                             cx.notify();
                         }))
+                        .flex()
+                        .flex_row()
+                        .items_center()
+                        .gap(px(6.0))
                         .child(
                             svg()
                                 .path("icons/plus.svg")
-                                .size(px(18.0))
+                                .size(px(14.0))
                                 .text_color(p.text_primary),
+                        )
+                        .child(
+                            div()
+                                .text_size(px(14.0))
+                                .font_weight(FontWeight::SEMIBOLD)
+                                .text_color(p.text_primary)
+                                .child("Add"),
                         ),
                 ),
         )
@@ -1087,7 +1098,7 @@ pub fn render_add_inactive_sheet(app: &MobileApp, cx: &mut Context<MobileApp>) -
                         .text_size(px(17.0))
                         .font_weight(FontWeight::BOLD)
                         .text_color(theme::white())
-                        .child("Add"),
+                        .child("Save"),
                 ),
         )
 }
@@ -1182,7 +1193,7 @@ pub fn render_add_event_sheet(
                         .text_size(px(17.0))
                         .font_weight(FontWeight::BOLD)
                         .text_color(theme::white())
-                        .child("Add Event"),
+                        .child("Save"),
                 ),
         )
 }

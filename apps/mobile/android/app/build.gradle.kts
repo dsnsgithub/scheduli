@@ -15,7 +15,7 @@ android {
         versionName = System.getenv("ANDROID_VERSION_NAME") ?: "1.0.0"
 
         ndk {
-            abiFilters += listOf("arm64-v8a", "armeabi-v7a")
+            abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64")
         }
 
         // Matches libscheduli_mobile_gpui.so compiled by cargo-ndk
