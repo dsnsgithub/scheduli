@@ -1,0 +1,7 @@
+{
+  "name": "scheduli-web-gpui",
+  "private": true,
+  "scripts": {
+    "build": "node scripts/build-vercel.mjs"
+  }
+}

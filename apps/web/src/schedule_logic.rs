@@ -564,6 +564,7 @@ pub fn uci_days_to_numbers(s: &str) -> anyhow::Result<Vec<u8>> {
 }
 
 /// Imports a UCI WebReg study list via the Anteater API (matching `ImportSchedule.tsx`).
+#[cfg(not(target_arch = "wasm32"))]
 pub fn import_uci_study_list(
     study_list: &str,
     quarter: &str,

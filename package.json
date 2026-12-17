@@ -1,0 +1,7 @@
+{
+  "name": "scheduli-rust-gpui",
+  "private": true,
+  "scripts": {
+    "build": "node apps/web/scripts/build-vercel.mjs"
+  }
+}

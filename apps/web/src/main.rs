@@ -1,8 +1,9 @@
-use gpui::*;
-use scheduli_web_gpui::app::ScheduliApp;
-use scheduli_web_gpui::assets::{ScheduliAssets, register_bundled_fonts};
-
+#[cfg(not(target_arch = "wasm32"))]
 fn main() {
+    use gpui::*;
+    use scheduli_web_gpui::app::ScheduliApp;
+    use scheduli_web_gpui::assets::{ScheduliAssets, register_bundled_fonts};
+
     Application::new()
         .with_assets(ScheduliAssets)
         .run(|cx: &mut App| {
@@ -24,3 +25,6 @@ fn main() {
             cx.activate(true);
         });
 }
+
+#[cfg(target_arch = "wasm32")]
+fn main() {}
