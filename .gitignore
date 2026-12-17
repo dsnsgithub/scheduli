@@ -1,37 +1,60 @@
-# dependencies (bun install)
-node_modules
+# Rust / Cargo
+/target/
+**/*.rs.bk
+*.pdb
 
-# output
-out
-dist
-*.tgz
+# Web / Node / Vercel
+node_modules/
+apps/web/dist/
+apps/web/pkg/
+.vercel/
+.next/
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
 
-# code coverage
-coverage
-*.lcov
+# Android / Gradle / NDK outputs
+apps/mobile/android/.gradle/
+apps/mobile/android/build/
+apps/mobile/android/app/build/
+apps/mobile/android/app/src/main/jniLibs/
+apps/mobile/android/local.properties
+*.apk
+*.aab
+*.ap_
+*.dex
+*.class
 
-# logs
-logs
-_.log
-report.[0-9]_.[0-9]_.[0-9]_.[0-9]_.json
+# iOS / Xcode / Swift outputs
+apps/mobile/ios/build/
+apps/mobile/ios/libs/
+apps/mobile/ios/*.xcodeproj/
+apps/mobile/ios/*.xcworkspace/
+*.ipa
+*.xcarchive
+*.dSYM.zip
+*.dSYM
+xcuserdata/
+DerivedData/
 
-# dotenv environment variable files
-.env
-.env.development.local
-.env.test.local
-.env.production.local
-.env.local
+# Maestro E2E artifacts
+.maestro/tests/
+maestro-debug/
 
-# caches
-.eslintcache
-.cache
-*.tsbuildinfo
-
-# IntelliJ based IDEs
-.idea
-
-# Finder (MacOS) folder config
+# OS & Editor files
 .DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
 
-.turbo
-target/
+# Environment & secrets
+.env
+.env.*
+!.env.example
+*.keystore
+*.jks
+*.p12
+*.mobileprovision

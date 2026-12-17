@@ -5721,6 +5721,18 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9d6a5ee0111f29595ffb95fc780133e0761a4482075b081b45b35a75aa526078"
 
 [[package]]
+name = "scheduli-core"
+version = "1.0.0"
+dependencies = [
+ "anyhow",
+ "chrono",
+ "dirs 5.0.1",
+ "serde",
+ "serde_json",
+ "ureq",
+]
+
+[[package]]
 name = "scheduli-mobile-gpui"
 version = "1.0.0"
 dependencies = [
@@ -5734,9 +5746,9 @@ dependencies = [
  "gpui-pre",
  "log",
  "objc2",
+ "scheduli-core",
  "serde",
  "serde_json",
- "ureq",
 ]
 
 [[package]]
@@ -5746,11 +5758,10 @@ dependencies = [
  "anyhow",
  "chrono",
  "console_error_panic_hook",
- "dirs 5.0.1",
  "gpui",
+ "scheduli-core",
  "serde",
  "serde_json",
- "ureq",
  "wasm-bindgen",
  "web-sys",
 ]

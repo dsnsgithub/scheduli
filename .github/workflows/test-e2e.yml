@@ -79,6 +79,7 @@ jobs:
           ANDROID_NDK_HOME: ${{ env.ANDROID_SDK_ROOT }}/ndk/27.2.12479018
         run: |
           cargo ndk \
+            -P 26 \
             -t x86_64 \
             -o apps/mobile/android/app/src/main/jniLibs \
             build -p scheduli-mobile-gpui --release
@@ -137,7 +138,7 @@ jobs:
 
       - name: Build Rust staticlib for iOS Simulator
         run: |
-          cargo build -p scheduli-mobile-gpui --target aarch64-apple-ios-sim --release
+          IPHONEOS_DEPLOYMENT_TARGET=16.0 cargo rustc -p scheduli-mobile-gpui --lib --crate-type staticlib --target aarch64-apple-ios-sim --release
           mkdir -p apps/mobile/ios/libs/sim
           cp target/aarch64-apple-ios-sim/release/libscheduli_mobile_gpui.a apps/mobile/ios/libs/sim/
 

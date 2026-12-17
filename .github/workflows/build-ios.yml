@@ -5,6 +5,8 @@ on:
     branches: [main, master]
     paths:
       - "apps/mobile/**"
+      - "crates/scheduli-core/**"
+      - "assets/**"
       - "Cargo.toml"
       - ".github/workflows/build-ios.yml"
   workflow_dispatch:
@@ -26,7 +28,7 @@ jobs:
 
       - name: Build Rust staticlib for iOS (aarch64-apple-ios)
         run: |
-          cargo build -p scheduli-mobile-gpui --target aarch64-apple-ios --release
+          IPHONEOS_DEPLOYMENT_TARGET=16.0 cargo rustc -p scheduli-mobile-gpui --lib --crate-type staticlib --target aarch64-apple-ios --release
           mkdir -p apps/mobile/ios/libs/device
           cp target/aarch64-apple-ios/release/libscheduli_mobile_gpui.a apps/mobile/ios/libs/device/
 

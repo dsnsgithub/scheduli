@@ -1,11 +1,9 @@
+#[cfg(any(target_os = "ios", target_os = "android"))]
 use gpui::AppContext as _;
 pub mod app;
 pub mod assets;
-pub mod presets;
-pub mod schedule_logic;
-pub mod storage;
+pub use scheduli_core::{presets, schedule_logic, storage, types};
 pub mod theme;
-pub mod types;
 pub mod views;
 pub mod widget_sync;
 

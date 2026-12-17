@@ -4,24 +4,24 @@ use crate::types::{
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 
-const DVHS_JSON: &str = include_str!("../assets/database/dvhs/schedule.json");
-const UCI_JSON: &str = include_str!("../assets/database/uci/schedule.json");
+const DVHS_JSON: &str = include_str!("../../../assets/database/dvhs/schedule.json");
+const UCI_JSON: &str = include_str!("../../../assets/database/uci/schedule.json");
 
 fn dvhs_routine_txt(name: &str) -> Option<&'static str> {
     match name {
-        "regularMon" => Some(include_str!("../assets/database/dvhs/regularMon.txt")),
-        "regular" => Some(include_str!("../assets/database/dvhs/regular.txt")),
-        "wednesday" => Some(include_str!("../assets/database/dvhs/wednesday.txt")),
-        "thursday" => Some(include_str!("../assets/database/dvhs/thursday.txt")),
-        "minimum" => Some(include_str!("../assets/database/dvhs/minimum.txt")),
-        "rally" => Some(include_str!("../assets/database/dvhs/rally.txt")),
-        "finalReverse" => Some(include_str!("../assets/database/dvhs/finalReverse.txt")),
-        "finalShort1+4" => Some(include_str!("../assets/database/dvhs/finalShort1+4.txt")),
-        "finalShort1+4+B" => Some(include_str!("../assets/database/dvhs/finalShort1+4+B.txt")),
-        "finalShort2+5" => Some(include_str!("../assets/database/dvhs/finalShort2+5.txt")),
-        "finalShort3+6" => Some(include_str!("../assets/database/dvhs/finalShort3+6.txt")),
-        "caaspp-1-5-6" => Some(include_str!("../assets/database/dvhs/caaspp-1-5-6.txt")),
-        "caaspp-2-3-4" => Some(include_str!("../assets/database/dvhs/caaspp-2-3-4.txt")),
+        "regularMon" => Some(include_str!("../../../assets/database/dvhs/regularMon.txt")),
+        "regular" => Some(include_str!("../../../assets/database/dvhs/regular.txt")),
+        "wednesday" => Some(include_str!("../../../assets/database/dvhs/wednesday.txt")),
+        "thursday" => Some(include_str!("../../../assets/database/dvhs/thursday.txt")),
+        "minimum" => Some(include_str!("../../../assets/database/dvhs/minimum.txt")),
+        "rally" => Some(include_str!("../../../assets/database/dvhs/rally.txt")),
+        "finalReverse" => Some(include_str!("../../../assets/database/dvhs/finalReverse.txt")),
+        "finalShort1+4" => Some(include_str!("../../../assets/database/dvhs/finalShort1+4.txt")),
+        "finalShort1+4+B" => Some(include_str!("../../../assets/database/dvhs/finalShort1+4+B.txt")),
+        "finalShort2+5" => Some(include_str!("../../../assets/database/dvhs/finalShort2+5.txt")),
+        "finalShort3+6" => Some(include_str!("../../../assets/database/dvhs/finalShort3+6.txt")),
+        "caaspp-1-5-6" => Some(include_str!("../../../assets/database/dvhs/caaspp-1-5-6.txt")),
+        "caaspp-2-3-4" => Some(include_str!("../../../assets/database/dvhs/caaspp-2-3-4.txt")),
         _ => None,
     }
 }
@@ -138,11 +138,11 @@ pub fn uci_base_schedule() -> UnparsedSchedule {
 /// Resolve path to bundled assets directory (supports running from cargo workspace or next to binary).
 pub fn assets_dir() -> PathBuf {
     let candidates = [
-        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("assets/public"),
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../assets/public"),
         PathBuf::from("assets/public"),
         std::env::current_exe()
             .ok()
-            .and_then(|p| p.parent().map(|d| d.join("assets/public")))
+            .and_then(|p| p.parent().map(|d| d.join("../../assets/public")))
             .unwrap_or_default(),
     ];
     for c in candidates {

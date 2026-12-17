@@ -2,13 +2,11 @@
 pub mod app;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod assets;
-pub mod presets;
-pub mod schedule_logic;
+pub use scheduli_core::{presets, schedule_logic, types};
 #[cfg(not(target_arch = "wasm32"))]
-pub mod storage;
+pub use scheduli_core::storage;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod theme;
-pub mod types;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod views;
 

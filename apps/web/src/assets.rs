@@ -4,20 +4,14 @@ use std::borrow::Cow;
 
 pub struct ScheduliAssets;
 
-// Bundled Google Fonts Poppins family (matching Scheduli web & mobile typography)
-const FONT_POPPINS_REGULAR: &[u8] = include_bytes!("../assets/fonts/Poppins-Regular.ttf");
-const FONT_POPPINS_MEDIUM: &[u8] = include_bytes!("../assets/fonts/Poppins-Medium.ttf");
-const FONT_POPPINS_SEMIBOLD: &[u8] = include_bytes!("../assets/fonts/Poppins-SemiBold.ttf");
-const FONT_POPPINS_BOLD: &[u8] = include_bytes!("../assets/fonts/Poppins-Bold.ttf");
-
-/// Registers the bundled Poppins font weights with GPUI's text system.
+/// Registers the shared bundled Poppins font weights from `scheduli-core`.
 pub fn register_bundled_fonts(cx: &mut App) {
-    let _ = cx.text_system().add_fonts(vec![
-        Cow::Borrowed(FONT_POPPINS_REGULAR),
-        Cow::Borrowed(FONT_POPPINS_MEDIUM),
-        Cow::Borrowed(FONT_POPPINS_SEMIBOLD),
-        Cow::Borrowed(FONT_POPPINS_BOLD),
-    ]);
+    let _ = cx.text_system().add_fonts(
+        scheduli_core::fonts::ALL_POPPINS_WEIGHTS
+            .iter()
+            .map(|bytes| Cow::Borrowed(*bytes))
+            .collect(),
+    );
 }
 
 // Normalized square 640x640 viewBox FontAwesome 6 & Heroicons SVGs (prevents aspect-ratio distortion in GPUI)
@@ -53,7 +47,7 @@ const ICON_CROSS_PLATFORM: &[u8] = br#"<svg xmlns="http://www.w3.org/2000/svg" v
 
 const ICON_BELL: &[u8] = br#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>"#;
 
-const ICON_APPLE_BADGE: &[u8] = include_bytes!("../assets/public/mobile/apple.svg");
+const ICON_APPLE_BADGE: &[u8] = include_bytes!("../../../assets/public/mobile/apple.svg");
 
 impl AssetSource for ScheduliAssets {
     fn load(&self, path: &str) -> Result<Option<Cow<'static, [u8]>>> {

@@ -5,6 +5,8 @@ on:
     branches: [main, master]
     paths:
       - "apps/mobile/**"
+      - "crates/scheduli-core/**"
+      - "assets/**"
       - "Cargo.toml"
       - ".github/workflows/build-android.yml"
   workflow_dispatch:
@@ -45,6 +47,7 @@ jobs:
           ANDROID_NDK_HOME: ${{ env.ANDROID_SDK_ROOT }}/ndk/27.2.12479018
         run: |
           cargo ndk \
+            -P 26 \
             -t arm64-v8a \
             -t armeabi-v7a \
             -t x86_64 \

@@ -4,11 +4,10 @@ use std::borrow::Cow;
 
 pub struct MobileAssets;
 
-// Bundled Google Fonts Poppins TTFs matching @expo-google-fonts/poppins in apps/mobile
-pub const POPPINS_REGULAR: &[u8] = include_bytes!("../assets/fonts/Poppins-Regular.ttf");
-pub const POPPINS_MEDIUM: &[u8] = include_bytes!("../assets/fonts/Poppins-Medium.ttf");
-pub const POPPINS_SEMIBOLD: &[u8] = include_bytes!("../assets/fonts/Poppins-SemiBold.ttf");
-pub const POPPINS_BOLD: &[u8] = include_bytes!("../assets/fonts/Poppins-Bold.ttf");
+// Re-export shared bundled Poppins TTFs from scheduli-core
+pub use scheduli_core::fonts::{
+    POPPINS_BOLD, POPPINS_MEDIUM, POPPINS_REGULAR, POPPINS_SEMIBOLD,
+};
 
 // SF-Symbol-matched floating tab bar icons (matching apps/mobile iOS screenshots)
 const TAB_HOME: &[u8] = br#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path fill="currentColor" d="M11.3 3.2a1 1 0 0 1 1.4 0l8 7.5a1 1 0 0 1-.7 1.73H19v7.57A1.5 1.5 0 0 1 17.5 21.5h-3.25a.75.75 0 0 1-.75-.75v-4.5a1.5 1.5 0 0 0-3 0v4.5a.75.75 0 0 1-.75.75H6.5A1.5 1.5 0 0 1 5 20v-7.57H4a1 1 0 0 1-.7-1.73l8-7.5z"/></svg>"#;

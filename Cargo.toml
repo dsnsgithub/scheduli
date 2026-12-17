@@ -1,6 +1,7 @@
 [workspace]
 resolver = "2"
 members = [
+    "crates/scheduli-core",
     "apps/web",
     "apps/mobile",
 ]
