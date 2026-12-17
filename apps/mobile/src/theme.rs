@@ -45,6 +45,8 @@ pub fn card_shadow() -> Vec<BoxShadow> {
         offset: point(px(0.0), px(3.0)),
         blur_radius: px(8.0),
         spread_radius: px(0.0),
+        #[cfg(any(target_os = "ios", target_os = "android"))]
+        inset: false,
     }]
 }
 
@@ -58,6 +60,8 @@ pub fn pill_shadow(dark: bool) -> Vec<BoxShadow> {
         offset: point(px(0.0), px(8.0)),
         blur_radius: px(24.0),
         spread_radius: px(0.0),
+        #[cfg(any(target_os = "ios", target_os = "android"))]
+        inset: false,
     }]
 }
 
