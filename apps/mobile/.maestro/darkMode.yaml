@@ -1,6 +1,5 @@
 appId: com.scheduli.schedulimobile
 ---
-- startRecording: .maestro/recordings/darkMode
 - clearState
 - launchApp
 - extendedWaitUntil:
@@ -8,11 +7,10 @@ appId: com.scheduli.schedulimobile
       text: "Scheduli"
     timeout: 60000
 - tapOn: "Settings"
-- tapOn: Toggle Dark Mode
-- tapOn: Home
-- tapOn: Schedule
-- tapOn: Settings
-- tapOn: General Settings
-- tapOn: Back
-- tapOn: Routine Settings
-- tapOn: Back
+- tapOn: "Dark Mode"
+- tapOn: "Home"
+- tapOn: "Schedule"
+- tapOn: "Settings"
+- tapOn: "General"
+- tapOn: "Settings"
+- tapOn: "Routines"

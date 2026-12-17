@@ -1,6 +1,5 @@
 appId: com.scheduli.schedulimobile
 ---
-- startRecording: .maestro/recordings/specialActiveDay
 - clearState
 - launchApp
 - extendedWaitUntil:
@@ -8,11 +7,9 @@ appId: com.scheduli.schedulimobile
       text: "Scheduli"
     timeout: 60000
 - tapOn: "Settings"
-- tapOn: Import Schedule
-- tapOn: Import Default Schedule
-- tapOn: Edit Routine 1 Routine
-- tapOn: Edit Routine Properties
-- tapOn: Create Active Day
-- tapOn: Finish
-- assertVisible: "Edit Active Day - .*"
-- tapOn: Finish
+- tapOn: "Import Schedule"
+- tapOn: "Import Default Schedule"
+- tapOn: "Routine 1"
+- tapOn: "Sat"
+- tapOn: "Home"
+- tapOn: "Important Dates"

@@ -1,37 +1,53 @@
-name: Build and Submit iOS App
+name: Build iOS (IPA + WidgetKit Extension)
 
 on:
-  workflow_dispatch:
   push:
-    branches:
-      - "main"
+    branches: [main, master]
+    paths:
+      - "apps/mobile/**"
+      - "crates/scheduli-core/**"
+      - "assets/**"
+      - "Cargo.toml"
+      - ".github/workflows/build-ios.yml"
+  workflow_dispatch:
 
 jobs:
-  build:
-    runs-on: macos-26
+  build-ios:
+    name: Build iOS IPA (gpui-mobile + WidgetKit)
+    runs-on: macos-15
     steps:
-      - uses: actions/checkout@v6.1.0
+      - uses: actions/checkout@v4
 
-      - uses: oven-sh/setup-bun@v2.2.0
+      - name: Install Rust iOS target
+        uses: dtolnay/rust-toolchain@stable
         with:
-          bun-version: 1.3.14
+          targets: aarch64-apple-ios
 
-      - name: Select Xcode
-        run: sudo xcode-select --switch /Applications/Xcode_26.6.app
+      - name: Install XcodeGen
+        run: brew install xcodegen
 
-      - name: Pin CocoaPods
-        run: gem install cocoapods -v 1.17.0 --no-document
+      - name: Build Rust staticlib for iOS (aarch64-apple-ios)
+        run: |
+          IPHONEOS_DEPLOYMENT_TARGET=16.0 cargo rustc -p scheduli-mobile-gpui --lib --crate-type staticlib --target aarch64-apple-ios --release
+          mkdir -p apps/mobile/ios/libs/device
+          cp target/aarch64-apple-ios/release/libscheduli_mobile_gpui.a apps/mobile/ios/libs/device/
 
-      - name: Install dependencies
-        run: bun ci
+      - name: Generate Xcode project & build unsigned .ipa
+        working-directory: apps/mobile/ios
+        run: |
+          xcodegen generate
+          xcodebuild -project ScheduliMobile.xcodeproj \
+            -scheme ScheduliMobile \
+            -sdk iphoneos \
+            -configuration Release \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO
+          mkdir -p build/Payload
+          cp -r build/Build/Products/Release-iphoneos/ScheduliMobile.app build/Payload/
+          (cd build && zip -qr ScheduliMobile-unsigned.ipa Payload)
 
-      - name: Build iOS App
-        env:
-          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
-        run: bun run --filter @scheduli/mobile build:ios
-
-      - name: Submit iOS App
-        if: github.ref == 'refs/heads/main'
-        env:
-          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
-        run: bun run --filter @scheduli/mobile submit:ios
+      - name: Upload iOS IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: scheduli-ios-ipa
+          path: apps/mobile/ios/build/ScheduliMobile-unsigned.ipa

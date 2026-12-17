@@ -1,36 +1,69 @@
-name: Build and Submit Android App
+name: Build Android (APK & AAB)
 
 on:
-  workflow_dispatch:
   push:
-    branches:
-      - "main"
+    branches: [main, master]
+    paths:
+      - "apps/mobile/**"
+      - "crates/scheduli-core/**"
+      - "assets/**"
+      - "Cargo.toml"
+      - ".github/workflows/build-android.yml"
+  workflow_dispatch:
 
 jobs:
-  build:
-    runs-on: ubuntu-24.04
+  build-android:
+    name: Build Android APK + AAB (gpui-mobile)
+    runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6.1.0
+      - uses: actions/checkout@v4
 
-      - uses: actions/setup-java@v5.7.0
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 21.0.11
+          java-version: 17
 
-      - uses: oven-sh/setup-bun@v2.2.0
+      - name: Install Android NDK 27 (using preinstalled SDK)
+        run: |
+          SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
+          SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -name sdkmanager -type f | sort -V | tail -n1)"
+          yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
+          "$SDKMANAGER" "ndk;27.2.12479018" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_HOME=$SDK_ROOT/ndk/27.2.12479018" >> "$GITHUB_ENV"
+
+      - name: Install Rust Android targets
+        uses: dtolnay/rust-toolchain@stable
         with:
-          bun-version: 1.3.14
+          targets: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android
 
-      - name: Install dependencies
-        run: bun ci
+      - name: Install cargo-ndk
+        run: cargo install cargo-ndk --locked
 
-      - name: Build Android App
+      - name: Compile libscheduli_mobile_gpui.so for Android ABIs
         env:
-          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
-        run: bun run --filter @scheduli/mobile build:android
+          ANDROID_NDK_HOME: ${{ env.ANDROID_SDK_ROOT }}/ndk/27.2.12479018
+        run: |
+          cargo ndk \
+            -P 26 \
+            -t arm64-v8a \
+            -t armeabi-v7a \
+            -t x86_64 \
+            -o apps/mobile/android/app/src/main/jniLibs \
+            build -p scheduli-mobile-gpui --release
 
-      - name: Submit Android App
-        if: github.ref == 'refs/heads/main'
-        env:
-          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
-        run: bun run --filter @scheduli/mobile submit:android
+      - name: Build Android APK and AAB
+        working-directory: apps/mobile/android
+        run: |
+          chmod +x gradlew || gradle wrapper --gradle-version 8.10.2
+          ./gradlew assembleRelease bundleRelease
+
+      - name: Upload Android APK & AAB artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: scheduli-android-release
+          path: |
+            apps/mobile/android/app/build/outputs/apk/release/*.apk
+            apps/mobile/android/app/build/outputs/bundle/release/*.aab

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="ScheduliTheme" parent="android:Theme.DeviceDefault.NoActionBar">
+        <item name="android:windowBackground">#e0eef0</item>
+        <item name="android:statusBarColor">#e0eef0</item>
+        <item name="android:navigationBarColor">#e0eef0</item>
+    </style>
+</resources>

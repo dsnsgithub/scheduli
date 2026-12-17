@@ -1,0 +1,184 @@
+name: E2E Tests (Maestro on Android Emulator + GPUI Headless E2E)
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  gpui-headless-e2e:
+    name: GPUI Headless E2E (Web + Mobile)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Linux GPUI libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libxkbcommon-x11-dev \
+            libxcb-shape0-dev \
+            libxcb-xfixes0-dev \
+            libfreetype-dev \
+            libfontconfig1-dev \
+            libvulkan-dev \
+            pkg-config
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo dependencies
+        uses: Swatinem/rust-cache@v2
+
+      - name: Run Web & Mobile GPUI E2E test suites
+        run: cargo test --workspace --tests
+
+  android-maestro-e2e:
+    name: Android Emulator Maestro E2E (All 7 Flows via GpuiInputActivity + AccessKit)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Enable KVM for hardware-accelerated Android Emulator
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Install Android NDK 27 (using preinstalled SDK)
+        run: |
+          SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
+          SDKMANAGER="$(find "$SDK_ROOT/cmdline-tools" -name sdkmanager -type f | sort -V | tail -n1)"
+          yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
+          "$SDKMANAGER" "ndk;27.2.12479018" "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+          echo "ANDROID_SDK_ROOT=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_HOME=$SDK_ROOT/ndk/27.2.12479018" >> "$GITHUB_ENV"
+
+      - name: Install Rust x86_64 Android target
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-linux-android
+
+      - name: Cache Cargo dependencies
+        uses: Swatinem/rust-cache@v2
+
+      - name: Install cargo-ndk
+        run: cargo install cargo-ndk --locked
+
+      - name: Compile libscheduli_mobile_gpui.so (x86_64 for Emulator)
+        env:
+          ANDROID_NDK_HOME: ${{ env.ANDROID_SDK_ROOT }}/ndk/27.2.12479018
+        run: |
+          cargo ndk \
+            -P 26 \
+            -t x86_64 \
+            -o apps/mobile/android/app/src/main/jniLibs \
+            build -p scheduli-mobile-gpui --release
+
+      - name: Build Debug APK (with GpuiInputActivity AccessKit bridge)
+        working-directory: apps/mobile/android
+        run: |
+          chmod +x gradlew || gradle wrapper --gradle-version 8.10.2
+          ./gradlew assembleDebug
+
+      - name: Install Maestro CLI
+        run: |
+          curl -fsSL https://github.com/mobile-dev-inc/maestro/releases/download/cli-2.8.0/maestro.zip -o "$RUNNER_TEMP/maestro.zip"
+          unzip -q "$RUNNER_TEMP/maestro.zip" -d "$HOME"
+          echo "$HOME/maestro/bin" >> "$GITHUB_PATH"
+
+      - name: Boot Android Emulator & Run All 7 Maestro E2E Flows
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
+          script: |
+            adb install -r apps/mobile/android/app/build/outputs/apk/debug/app-debug.apk
+            MAESTRO_DRIVER_STARTUP_TIMEOUT=120000 maestro test apps/mobile/.maestro/
+
+      - name: Upload Maestro debug artifacts on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: maestro-android-debug
+          path: |
+            ~/.maestro/tests
+          if-no-files-found: ignore
+          retention-days: 3
+
+  ios-simulator-build-check:
+    name: iOS Simulator Build Verification (gpui-mobile)
+    # Note: upstream gpui-mobile exposes AccessKit on Android (GpuiInputActivity)
+    # but does not yet implement a UIAccessibility bridge on iOS, so Maestro E2E
+    # runs on Android Emulator above while iOS verifies full Simulator compilation.
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust & iOS Simulator target
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios-sim
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Build Rust staticlib for iOS Simulator
+        run: |
+          IPHONEOS_DEPLOYMENT_TARGET=16.0 cargo rustc -p scheduli-mobile-gpui --lib --crate-type staticlib --target aarch64-apple-ios-sim --release
+          mkdir -p apps/mobile/ios/libs/sim
+          cp target/aarch64-apple-ios-sim/release/libscheduli_mobile_gpui.a apps/mobile/ios/libs/sim/
+
+      - name: Generate Xcode project & build Simulator .app
+        working-directory: apps/mobile/ios
+        run: |
+          xcodegen generate
+          xcodebuild -project ScheduliMobile.xcodeproj \
+            -scheme ScheduliMobile \
+            -sdk iphonesimulator \
+            -configuration Release \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO
+
+  web-playwright-e2e:
+    name: Web Playwright E2E (editRoutine.spec.ts)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install Playwright & Chromium
+        working-directory: apps/web
+        run: |
+          npm install
+          npx playwright install --with-deps chromium
+
+      - name: Run Playwright E2E tests
+        working-directory: apps/web
+        run: npx playwright test
+
+      - name: Upload Playwright report on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: apps/web/playwright-report/
+          if-no-files-found: ignore
+          retention-days: 3

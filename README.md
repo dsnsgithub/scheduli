@@ -1,88 +1,53 @@
-# Scheduli
+# Scheduli — Rust + GPUI Monorepo (Website + Mobile App)
 
-<img src="https://github.com/user-attachments/assets/6d9937b6-a3eb-4bd0-b7ac-a7dbe51725a2" />
+Full rewrite of **Scheduli** in **Rust + GPUI**, organized as a single Cargo workspace containing both the website/desktop app and the native mobile app with iOS/Android home screen widgets, E2E tests, and GitHub Actions CI.
 
-Scheduli keeps you informed about your daily schedule, even during the most chaotic days.
+## Workspace Layout
 
-You can find the website at https://scheduli.dsns.dev/, as well as on [iOS](https://apps.apple.com/us/app/scheduli/id6470429917) and [Android](https://play.google.com/store/apps/details?id=com.scheduli.schedulimobile).
-
-## Technologies Used
-
-Scheduli is structured as a Next.js and Expo monorepo, enabling shared code, tooling, and configuration to support both web and mobile platforms.
-
-**Core:**
-
-- **[TypeScript](https://www.typescriptlang.org/)**: For type-safe JavaScript development.
-- **[Bun](https://bun.sh/)**: For installing and managing dependencies across the monorepo.
-- **[Turborepo](https://turbo.build/repo)**: For high-performance monorepo management.
-
-**CI/CD:**
-
-- **[Playwright](https://playwright.dev/)**: For E2E testing of web applications.
-- **[Maestro](https://maestro.dev/)**: For E2E mobile app testing.
-
-**Mobile (`apps/mobile`):**
-
-- **[React Native](https://reactnative.dev/)**: For building native mobile apps with React.
-- **[Expo](https://expo.dev/)**: To streamline React Native development, building, and deployment.
-- **[Expo Router](https://docs.expo.dev/router/introduction/)**: For file-based routing in Expo apps.
-- **[Nativewind](https://www.nativewind.dev/)**: For styling the mobile application.
-- **[Notifee](https://notifee.app/)**: For rich notifications.
-- **[Swift](https://developer.apple.com/swift/)**: For native iOS widgets.
-
-**Web (`apps/web`):**
-
-- **[Next.js](https://nextjs.org/)**: For the React-based web application.
-- **[React](https://reactjs.org/)**: For building the user interface.
-- **[Tailwind CSS](https://tailwindcss.com/)**: For styling the web application.
-
-## Getting Started
-
-### Prerequisites
-
-Install the following tools before starting development:
-
-- [Bun](https://bun.sh/)
-- [Node.js](https://nodejs.org/en) (required by Expo tooling)
-- [Android Studio](https://developer.android.com/studio) (required for Android development)
-  - Ensure the latest SDK and an Android emulator are installed
-- [Xcode](https://developer.apple.com/xcode/) (required for iOS development, macOS only)
-  - Ensure that iOS platform support is installed.
-
-### Create Development Environment
-
-```bash
-git clone https://github.com/dsnsgithub/scheduli-unified
-bun install
-bun run dev
+```text
+scheduli-rust-gpui/
+├── Cargo.toml                 # Cargo workspace root (apps/web + apps/mobile)
+├── apps/
+│   ├── web/                   # scheduli-web-gpui (Website / Desktop GPUI + WASM host)
+│   │   ├── assets/fonts/      # Bundled Poppins (Regular, Medium, SemiBold, Bold)
+│   │   ├── src/               # GPUI views (Home, Create, Settings, About, Credits, Feedback, Privacy)
+│   │   ├── tests/e2e_web.rs   # Headless #[gpui::test] E2E suite (mirrors editRoutine.spec.ts)
+│   │   ├── web/index.html     # WebAssembly / Trunk static host page
+│   │   └── Trunk.toml
+│   └── mobile/                # scheduli-mobile-gpui (iOS + Android via gpui-mobile)
+│       ├── android/           # Gradle host + Kotlin StatusWidgetProvider & ScheduleWidgetProvider
+│       ├── ios/               # XcodeGen host + SwiftUI WidgetKit (StatusWidget & ScheduleWidget)
+│       ├── .maestro/          # 7 Maestro mobile E2E flows
+│       ├── src/               # Mobile GPUI UI, floating liquid-glass tab bar, widget_sync.rs
+│       └── tests/e2e_flows.rs # 8 headless #[gpui::test] mobile E2E flows
+└── .github/workflows/
+    ├── ci.yml                 # Workspace cargo test + cargo build
+    ├── test-e2e.yml           # Web + Mobile GPUI E2E + iOS Simulator Maestro E2E
+    ├── build-web.yml          # Linux/macOS/Windows binaries + Trunk WASM static bundle
+    ├── build-android.yml      # cargo-ndk + Gradle .apk & .aab
+    └── build-ios.yml          # aarch64-apple-ios + XcodeGen + WidgetKit .ipa
 ```
 
-If you have Expo Credentials, run
+## Running Locally
 
 ```bash
-bun run --filter @scheduli/mobile env:dev
+# Run all unit tests + headless GPUI E2E tests for both apps
+cargo test --workspace
+
+# Run the Website / Desktop GPUI app
+cargo run -p scheduli-web-gpui
+
+# Run the Mobile GPUI desktop preview
+cargo run -p scheduli-mobile-gpui
 ```
 
-If not, load environment variables into `./apps/mobile/.env.local`
+## Browser / WebAssembly Note
 
-```bash
-# Environment: development
+`gpui 0.2.2` targets native GPU backends (Metal, Vulkan, DirectX/Wayland/X11) for desktop releases (`build-web-desktop`), while `apps/web/web/index.html`, `Trunk.toml`, and `#[cfg(target_arch = "wasm32")]` in `apps/web/src/lib.rs` wire the browser `wasm32-unknown-unknown` static bundle (`trunk build --release`) ready for WebGPU-enabled GPUI web targets (e.g. `gpui-pre` / `gpui-wgpu`) and static deployment to GitHub Pages, Vercel, or Cloudflare Pages.
 
-EXPO_PUBLIC_API_URL=http://localhost:3000/ # iOS
-# EXPO_PUBLIC_API_URL=http://10.0.2.2:3000/ # Android
-EXPO_PUBLIC_APP_VARIANT=development
-```
+## Home Screen Widgets (iOS & Android)
 
-## Mobile Development Builds
-
-Create a development build using:
-
-```bash
-bun run --filter @scheduli/mobile ios
-```
-
-or
-
-```bash
-bun run --filter @scheduli/mobile android
-```
+Both platforms share the exact iOS WidgetKit visual design:
+- **Light mode**: outer `#bfe0e2`, inner cards `#92cace` (`10pt`/`10dp` radius), text `#000000`
+- **Dark mode**: outer `#1a2c32`, inner cards `#356169` (`10pt`/`10dp` radius), text `#ddeff0`
+- **Live Sync**: `apps/mobile/src/widget_sync.rs` writes `widget_snapshot.json` into the iOS App Group (`group.scheduli`) and Android app storage whenever schedules or settings change, updating both the **Status** (live countdown) and **Schedule** widgets.

@@ -1,0 +1,122 @@
+name: Scheduli
+options:
+  bundleIdPrefix: com.scheduli
+  deploymentTarget:
+    iOS: "16.0"
+  xcodeVersion: "16.0"
+  generateEmptyDirectories: true
+  createIntermediateGroups: true
+
+targets:
+  Scheduli:
+    type: application
+    platform: iOS
+    sources:
+      - path: App.swift
+        type: file
+        buildPhase: sources
+      - path: LaunchScreen.storyboard
+        type: file
+        buildPhase: resources
+    dependencies:
+      - target: ScheduliWidget
+        embed: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.scheduli.schedulimobile
+        PRODUCT_NAME: Scheduli
+        INFOPLIST_FILE: Info.plist
+        CODE_SIGN_ENTITLEMENTS: Scheduli.entitlements
+        TARGETED_DEVICE_FAMILY: "1,2"
+        IPHONEOS_DEPLOYMENT_TARGET: "16.0"
+        CODE_SIGN_STYLE: Automatic
+        SWIFT_VERSION: "5.0"
+        SWIFT_OBJC_BRIDGING_HEADER: "Scheduli-Bridging-Header.h"
+        CLANG_ENABLE_MODULES: YES
+        CLANG_ENABLE_OBJC_ARC: YES
+        ENABLE_BITCODE: NO
+        ENABLE_DEBUG_DYLIB: NO
+        DEAD_CODE_STRIPPING: NO
+        OTHER_LDFLAGS:
+          - "-force_load"
+          - "$(SCHEDULI_STATIC_LIB)"
+          - "-lc++"
+          - "-framework UIKit"
+          - "-framework Metal"
+          - "-framework MetalKit"
+          - "-framework QuartzCore"
+          - "-framework CoreGraphics"
+          - "-framework CoreText"
+          - "-framework CoreFoundation"
+          - "-framework Foundation"
+          - "-framework Security"
+          - "-framework SystemConfiguration"
+          - "-framework WidgetKit"
+          - "-ObjC"
+        HEADER_SEARCH_PATHS:
+          - "$(PROJECT_DIR)"
+        ARCHS: "arm64"
+        ONLY_ACTIVE_ARCH: YES
+        "SCHEDULI_STATIC_LIB[sdk=iphonesimulator*]": "$(PROJECT_DIR)/../target/aarch64-apple-ios-sim/debug/libscheduli_mobile_gpui.a"
+        "SCHEDULI_STATIC_LIB[sdk=iphoneos*]": "$(PROJECT_DIR)/../target/aarch64-apple-ios/debug/libscheduli_mobile_gpui.a"
+      configs:
+        Debug:
+          GCC_OPTIMIZATION_LEVEL: "0"
+          DEBUG_INFORMATION_FORMAT: "dwarf-with-dsym"
+          SWIFT_OPTIMIZATION_LEVEL: "-Onone"
+        Release:
+          "SCHEDULI_STATIC_LIB[sdk=iphonesimulator*]": "$(PROJECT_DIR)/../target/aarch64-apple-ios-sim/release/libscheduli_mobile_gpui.a"
+          "SCHEDULI_STATIC_LIB[sdk=iphoneos*]": "$(PROJECT_DIR)/../target/aarch64-apple-ios/release/libscheduli_mobile_gpui.a"
+          GCC_OPTIMIZATION_LEVEL: "s"
+          DEBUG_INFORMATION_FORMAT: "dwarf-with-dsym"
+          SWIFT_OPTIMIZATION_LEVEL: "-O"
+    preBuildScripts:
+      - name: "Build Rust Static Library (gpui-mobile)"
+        script: |
+          set -euo pipefail
+          if [ "${SKIP_RUST_PREBUILD:-0}" = "1" ]; then
+            echo "Skipping Rust prebuild (already compiled in CI)."
+            exit 0
+          fi
+
+          cd "${PROJECT_DIR}/.."
+          if [ "${PLATFORM_NAME}" = "iphonesimulator" ]; then
+            RUST_TARGET="aarch64-apple-ios-sim"
+          else
+            RUST_TARGET="aarch64-apple-ios"
+          fi
+
+          CARGO_FLAGS=""
+          if [ "${CONFIGURATION}" = "Release" ]; then
+            CARGO_FLAGS="--release"
+          fi
+
+          rustup target add "${RUST_TARGET}" 2>/dev/null || true
+          cargo build --lib --target "${RUST_TARGET}" ${CARGO_FLAGS}
+        shell: /bin/bash
+        basedOnDependencyAnalysis: false
+
+  ScheduliWidget:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: ScheduliWidget/StatusWidget.swift
+        type: file
+        buildPhase: sources
+      - path: ScheduliWidget/ScheduleWidget.swift
+        type: file
+        buildPhase: sources
+      - path: ScheduliWidget/ScheduliWidgetBundle.swift
+        type: file
+        buildPhase: sources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.scheduli.schedulimobile.ScheduliWidget
+        PRODUCT_NAME: ScheduliWidget
+        INFOPLIST_FILE: ScheduliWidget/Info.plist
+        CODE_SIGN_ENTITLEMENTS: Scheduli.entitlements
+        IPHONEOS_DEPLOYMENT_TARGET: "16.0"
+        SWIFT_VERSION: "5.0"
+        CODE_SIGN_STYLE: Automatic
+        SKIP_INSTALL: YES
+        LD_RUNPATH_SEARCH_PATHS: "$(inherited) @executable_path/Frameworks @executable_path/../../Frameworks"

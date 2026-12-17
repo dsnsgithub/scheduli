@@ -1,0 +1,76 @@
+name: Build Web App (Desktop Releases + WASM Bundle)
+
+on:
+  push:
+    branches: [main, master]
+    paths:
+      - "apps/web/**"
+      - "crates/scheduli-core/**"
+      - "assets/**"
+      - "Cargo.toml"
+      - ".github/workflows/build-web.yml"
+  workflow_dispatch:
+
+jobs:
+  build-web-desktop:
+    name: Build Scheduli Web App (${{ matrix.os }})
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-15, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Linux GPUI libraries
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libxkbcommon-x11-dev \
+            libxcb-shape0-dev \
+            libxcb-xfixes0-dev \
+            libfreetype-dev \
+            libfontconfig1-dev \
+            libvulkan-dev \
+            pkg-config
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo dependencies
+        uses: Swatinem/rust-cache@v2
+
+      - name: Build scheduli-web-gpui release binary
+        run: cargo build -p scheduli-web-gpui --release
+
+      - name: Upload release binary
+        uses: actions/upload-artifact@v4
+        with:
+          name: scheduli-web-${{ matrix.os }}
+          path: |
+            target/release/scheduli-web-gpui
+            target/release/scheduli-web-gpui.exe
+
+  build-web-wasm:
+    name: Build Browser WASM Bundle (Trunk)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust wasm32 target
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+
+      - name: Install Trunk
+        uses: jetli/trunk-action@v0.5.0
+
+      - name: Build static web/WASM bundle
+        working-directory: apps/web
+        run: trunk build --release
+
+      - name: Upload static site artifact (GitHub Pages / Vercel / Cloudflare Pages)
+        uses: actions/upload-artifact@v4
+        with:
+          name: scheduli-web-wasm-dist
+          path: apps/web/dist/

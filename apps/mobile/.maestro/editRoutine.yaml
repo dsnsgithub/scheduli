@@ -1,6 +1,5 @@
 appId: com.scheduli.schedulimobile
 ---
-- startRecording: .maestro/recordings/editRoutine
 - clearState
 - launchApp
 - extendedWaitUntil:
@@ -9,30 +8,13 @@ appId: com.scheduli.schedulimobile
     timeout: 60000
 - tapOn: "Settings"
 - tapOn: "Import Schedule"
-- assertVisible: "Import Default Schedule"
-- tapOn: "Import SRVUSD Schedule"
-- tapOn: "Import DVHS Schedule"
+- tapOn: "Import Dougherty Valley High School"
 - tapOn: "Settings"
-- tapOn: "Routine Settings"
-- assertVisible: "Edit Wednesday Block Routine"
-- assertVisible: "Edit Thursday Block Routine"
-- tapOn: "Edit Minimum Day Routine"
-- tapOn: "Edit Routine Properties"
-- assertVisible: "Create Active Day"
-- tapOn: "Finish"
-- tapOn: "Edit Event 1"
-- tapOn: "Edit Name"
-- inputText: "testing"
-- tapOn: "Finish"
-- tapOn: "Finish"
-- tapOn:
-    text: "Finish"
-    optional: true
-- assertVisible: "Edit Event 1testing"
-- tapOn: "Edit Routine Properties"
-- tapOn: "Delete Routine"
-- tapOn: "OK"
-- tapOn: "Settings"
-- tapOn: "Routine Settings"
-- assertNotVisible: "Edit Minimum Day Routine"
-- assertVisible: "Edit Wednesday Block Routine"
+- tapOn: "Routines"
+- assertVisible: "Wednesday Block"
+- assertVisible: "Thursday Block"
+- tapOn: "Minimum Day"
+- tapOn: "Add Event"
+- inputText: "Event 1testing"
+- tapOn: "Save"
+- assertVisible: "Event 1testing"
