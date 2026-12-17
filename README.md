@@ -1,88 +1,45 @@
-# Scheduli
+# Scheduli Mobile (Rust + GPUI)
 
-<img src="https://github.com/user-attachments/assets/6d9937b6-a3eb-4bd0-b7ac-a7dbe51725a2" />
+Native Rust + GPUI rewrite of `apps/mobile` (`com.scheduli.schedulimobile`) with:
+- **Desktop preview** (`gpui 0.2.2` on Linux, macOS, Windows) in a `393×852` mobile viewport
+- **iOS & Android native builds** via [`gpui-mobile`](https://github.com/itsbalamurali/gpui-mobile) (Metal + CoreText on iOS, Vulkan/GLES via `wgpu` on Android)
+- **Bundled Poppins fonts** (`Regular`, `Medium`, `SemiBold`, `Bold`), normalized SVG icons, calibrated Wedgewood Light/Dark themes, and floating iOS pill tab bar
+- **GitHub Actions CI** producing downloadable `.apk`, `.aab`, and `.ipa` artifacts
 
-Scheduli keeps you informed about your daily schedule, even during the most chaotic days.
-
-You can find the website at https://scheduli.dsns.dev/, as well as on [iOS](https://apps.apple.com/us/app/scheduli/id6470429917) and [Android](https://play.google.com/store/apps/details?id=com.scheduli.schedulimobile).
-
-## Technologies Used
-
-Scheduli is structured as a Next.js and Expo monorepo, enabling shared code, tooling, and configuration to support both web and mobile platforms.
-
-**Core:**
-
-- **[TypeScript](https://www.typescriptlang.org/)**: For type-safe JavaScript development.
-- **[Bun](https://bun.sh/)**: For installing and managing dependencies across the monorepo.
-- **[Turborepo](https://turbo.build/repo)**: For high-performance monorepo management.
-
-**CI/CD:**
-
-- **[Playwright](https://playwright.dev/)**: For E2E testing of web applications.
-- **[Maestro](https://maestro.dev/)**: For E2E mobile app testing.
-
-**Mobile (`apps/mobile`):**
-
-- **[React Native](https://reactnative.dev/)**: For building native mobile apps with React.
-- **[Expo](https://expo.dev/)**: To streamline React Native development, building, and deployment.
-- **[Expo Router](https://docs.expo.dev/router/introduction/)**: For file-based routing in Expo apps.
-- **[Nativewind](https://www.nativewind.dev/)**: For styling the mobile application.
-- **[Notifee](https://notifee.app/)**: For rich notifications.
-- **[Swift](https://developer.apple.com/swift/)**: For native iOS widgets.
-
-**Web (`apps/web`):**
-
-- **[Next.js](https://nextjs.org/)**: For the React-based web application.
-- **[React](https://reactjs.org/)**: For building the user interface.
-- **[Tailwind CSS](https://tailwindcss.com/)**: For styling the web application.
-
-## Getting Started
-
-### Prerequisites
-
-Install the following tools before starting development:
-
-- [Bun](https://bun.sh/)
-- [Node.js](https://nodejs.org/en) (required by Expo tooling)
-- [Android Studio](https://developer.android.com/studio) (required for Android development)
-  - Ensure the latest SDK and an Android emulator are installed
-- [Xcode](https://developer.apple.com/xcode/) (required for iOS development, macOS only)
-  - Ensure that iOS platform support is installed.
-
-### Create Development Environment
+## Local Desktop Preview & Tests
 
 ```bash
-git clone https://github.com/dsnsgithub/scheduli-unified
-bun install
-bun run dev
+cargo test
+cargo run -- --tab home
+# Optional flags: --tab home|schedule|settings --sheet upcoming|import|datepicker --dark --demo-time 2026-09-08T10:42:15
 ```
 
-If you have Expo Credentials, run
+## Building Android APK / AAB Locally
 
 ```bash
-bun run --filter @scheduli/mobile env:dev
+rustup target add aarch64-linux-android armv7-linux-androideabi
+cargo install cargo-ndk
+cargo ndk -t arm64-v8a -t armeabi-v7a -P 26 -o android/app/src/main/jniLibs build --lib --release
+cd android && gradle assembleRelease bundleRelease
 ```
 
-If not, load environment variables into `./apps/mobile/.env.local`
+Outputs:
+- `android/app/build/outputs/apk/release/app-release.apk`
+- `android/app/build/outputs/bundle/release/app-release.aab`
+
+## Building iOS IPA Locally (macOS + Xcode 16)
 
 ```bash
-# Environment: development
-
-EXPO_PUBLIC_API_URL=http://localhost:3000/ # iOS
-# EXPO_PUBLIC_API_URL=http://10.0.2.2:3000/ # Android
-EXPO_PUBLIC_APP_VARIANT=development
+rustup target add aarch64-apple-ios
+brew install xcodegen
+cargo build --lib --target aarch64-apple-ios --release
+cd ios && xcodegen generate --spec project.yml
+xcodebuild archive -project Scheduli.xcodeproj -scheme Scheduli -configuration Release -destination "generic/platform=iOS" -archivePath build/Scheduli.xcarchive
+xcodebuild -exportArchive -archivePath build/Scheduli.xcarchive -exportPath build/ipa -exportOptionsPlist ExportOptions.plist
 ```
 
-## Mobile Development Builds
+## GitHub Actions CI Workflows
 
-Create a development build using:
-
-```bash
-bun run --filter @scheduli/mobile ios
-```
-
-or
-
-```bash
-bun run --filter @scheduli/mobile android
-```
+- `.github/workflows/ci.yml`: Runs `cargo test` and desktop `cargo build` on every push/PR.
+- `.github/workflows/build-android.yml`: Cross-compiles `libscheduli_mobile_gpui.so` (`arm64-v8a` + `armeabi-v7a`) and uploads `Scheduli-android-apk` and `Scheduli-android-aab`. Optional release signing secrets: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`.
+- `.github/workflows/build-ios.yml`: Cross-compiles `libscheduli_mobile_gpui.a` (`aarch64-apple-ios`), generates `Scheduli.xcodeproj` via XcodeGen, and uploads `Scheduli-ios-ipa` (signed via `IOS_CERTIFICATE_BASE64`, `IOS_CERTIFICATE_PASSWORD`, `IOS_PROVISIONING_PROFILE_BASE64`, `APPLE_TEAM_ID`, or unsigned fallback `Scheduli-unsigned.ipa` if secrets aren't set).
