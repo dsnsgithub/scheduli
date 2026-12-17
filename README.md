@@ -1,45 +1,53 @@
-# Scheduli Mobile (Rust + GPUI)
+# Scheduli — Rust + GPUI Monorepo (Website + Mobile App)
 
-Native Rust + GPUI rewrite of `apps/mobile` (`com.scheduli.schedulimobile`) with:
-- **Desktop preview** (`gpui 0.2.2` on Linux, macOS, Windows) in a `393×852` mobile viewport
-- **iOS & Android native builds** via [`gpui-mobile`](https://github.com/itsbalamurali/gpui-mobile) (Metal + CoreText on iOS, Vulkan/GLES via `wgpu` on Android)
-- **Bundled Poppins fonts** (`Regular`, `Medium`, `SemiBold`, `Bold`), normalized SVG icons, calibrated Wedgewood Light/Dark themes, and floating iOS pill tab bar
-- **GitHub Actions CI** producing downloadable `.apk`, `.aab`, and `.ipa` artifacts
+Full rewrite of **Scheduli** in **Rust + GPUI**, organized as a single Cargo workspace containing both the website/desktop app and the native mobile app with iOS/Android home screen widgets, E2E tests, and GitHub Actions CI.
 
-## Local Desktop Preview & Tests
+## Workspace Layout
 
-```bash
-cargo test
-cargo run -- --tab home
-# Optional flags: --tab home|schedule|settings --sheet upcoming|import|datepicker --dark --demo-time 2026-09-08T10:42:15
+```text
+scheduli-rust-gpui/
+├── Cargo.toml                 # Cargo workspace root (apps/web + apps/mobile)
+├── apps/
+│   ├── web/                   # scheduli-web-gpui (Website / Desktop GPUI + WASM host)
+│   │   ├── assets/fonts/      # Bundled Poppins (Regular, Medium, SemiBold, Bold)
+│   │   ├── src/               # GPUI views (Home, Create, Settings, About, Credits, Feedback, Privacy)
+│   │   ├── tests/e2e_web.rs   # Headless #[gpui::test] E2E suite (mirrors editRoutine.spec.ts)
+│   │   ├── web/index.html     # WebAssembly / Trunk static host page
+│   │   └── Trunk.toml
+│   └── mobile/                # scheduli-mobile-gpui (iOS + Android via gpui-mobile)
+│       ├── android/           # Gradle host + Kotlin StatusWidgetProvider & ScheduleWidgetProvider
+│       ├── ios/               # XcodeGen host + SwiftUI WidgetKit (StatusWidget & ScheduleWidget)
+│       ├── .maestro/          # 7 Maestro mobile E2E flows
+│       ├── src/               # Mobile GPUI UI, floating liquid-glass tab bar, widget_sync.rs
+│       └── tests/e2e_flows.rs # 8 headless #[gpui::test] mobile E2E flows
+└── .github/workflows/
+    ├── ci.yml                 # Workspace cargo test + cargo build
+    ├── test-e2e.yml           # Web + Mobile GPUI E2E + iOS Simulator Maestro E2E
+    ├── build-web.yml          # Linux/macOS/Windows binaries + Trunk WASM static bundle
+    ├── build-android.yml      # cargo-ndk + Gradle .apk & .aab
+    └── build-ios.yml          # aarch64-apple-ios + XcodeGen + WidgetKit .ipa
 ```
 
-## Building Android APK / AAB Locally
+## Running Locally
 
 ```bash
-rustup target add aarch64-linux-android armv7-linux-androideabi
-cargo install cargo-ndk
-cargo ndk -t arm64-v8a -t armeabi-v7a -P 26 -o android/app/src/main/jniLibs build --lib --release
-cd android && gradle assembleRelease bundleRelease
+# Run all unit tests + headless GPUI E2E tests for both apps
+cargo test --workspace
+
+# Run the Website / Desktop GPUI app
+cargo run -p scheduli-web-gpui
+
+# Run the Mobile GPUI desktop preview
+cargo run -p scheduli-mobile-gpui
 ```
 
-Outputs:
-- `android/app/build/outputs/apk/release/app-release.apk`
-- `android/app/build/outputs/bundle/release/app-release.aab`
+## Browser / WebAssembly Note
 
-## Building iOS IPA Locally (macOS + Xcode 16)
+`gpui 0.2.2` targets native GPU backends (Metal, Vulkan, DirectX/Wayland/X11) for desktop releases (`build-web-desktop`), while `apps/web/web/index.html`, `Trunk.toml`, and `#[cfg(target_arch = "wasm32")]` in `apps/web/src/lib.rs` wire the browser `wasm32-unknown-unknown` static bundle (`trunk build --release`) ready for WebGPU-enabled GPUI web targets (e.g. `gpui-pre` / `gpui-wgpu`) and static deployment to GitHub Pages, Vercel, or Cloudflare Pages.
 
-```bash
-rustup target add aarch64-apple-ios
-brew install xcodegen
-cargo build --lib --target aarch64-apple-ios --release
-cd ios && xcodegen generate --spec project.yml
-xcodebuild archive -project Scheduli.xcodeproj -scheme Scheduli -configuration Release -destination "generic/platform=iOS" -archivePath build/Scheduli.xcarchive
-xcodebuild -exportArchive -archivePath build/Scheduli.xcarchive -exportPath build/ipa -exportOptionsPlist ExportOptions.plist
-```
+## Home Screen Widgets (iOS & Android)
 
-## GitHub Actions CI Workflows
-
-- `.github/workflows/ci.yml`: Runs `cargo test` and desktop `cargo build` on every push/PR.
-- `.github/workflows/build-android.yml`: Cross-compiles `libscheduli_mobile_gpui.so` (`arm64-v8a` + `armeabi-v7a`) and uploads `Scheduli-android-apk` and `Scheduli-android-aab`. Optional release signing secrets: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`.
-- `.github/workflows/build-ios.yml`: Cross-compiles `libscheduli_mobile_gpui.a` (`aarch64-apple-ios`), generates `Scheduli.xcodeproj` via XcodeGen, and uploads `Scheduli-ios-ipa` (signed via `IOS_CERTIFICATE_BASE64`, `IOS_CERTIFICATE_PASSWORD`, `IOS_PROVISIONING_PROFILE_BASE64`, `APPLE_TEAM_ID`, or unsigned fallback `Scheduli-unsigned.ipa` if secrets aren't set).
+Both platforms share the exact iOS WidgetKit visual design:
+- **Light mode**: outer `#bfe0e2`, inner cards `#92cace` (`10pt`/`10dp` radius), text `#000000`
+- **Dark mode**: outer `#1a2c32`, inner cards `#356169` (`10pt`/`10dp` radius), text `#ddeff0`
+- **Live Sync**: `apps/mobile/src/widget_sync.rs` writes `widget_snapshot.json` into the iOS App Group (`group.scheduli`) and Android app storage whenever schedules or settings change, updating both the **Status** (live countdown) and **Schedule** widgets.

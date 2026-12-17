@@ -1,30 +1,37 @@
-name: CI — Rust Tests & Checks
+name: CI (Rust + GPUI Workspace)
 
 on:
   push:
-    branches: ["main"]
+    branches: [main, master]
   pull_request:
-  workflow_dispatch:
 
 jobs:
-  test-and-check:
-    runs-on: ubuntu-24.04
+  workspace-test-and-build:
+    name: Test & Build Workspace (Web + Mobile Desktop Preview)
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
       - name: Install Linux GPUI system libraries
         run: |
           sudo apt-get update
-          sudo apt-get install -y libxkbcommon-x11-dev libfreetype-dev libfontconfig1-dev pkg-config
+          sudo apt-get install -y \
+            libxkbcommon-x11-dev \
+            libxcb-shape0-dev \
+            libxcb-xfixes0-dev \
+            libfreetype-dev \
+            libfontconfig1-dev \
+            libvulkan-dev \
+            pkg-config
 
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          components: clippy, rustfmt
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
 
-      - uses: Swatinem/rust-cache@v2
+      - name: Cache Cargo dependencies
+        uses: Swatinem/rust-cache@v2
 
-      - name: Run unit tests
-        run: cargo test
+      - name: Run all workspace unit & headless E2E tests
+        run: cargo test --workspace
 
-      - name: Build desktop preview binary
-        run: cargo build
+      - name: Build web and mobile desktop preview binaries
+        run: cargo build --workspace

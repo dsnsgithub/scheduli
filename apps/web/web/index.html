@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Scheduli — Rust + GPUI Web</title>
+  <link data-trunk rel="rust" data-cargo-features="" data-wasm-opt="z" />
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(135deg, #f1f8f9 0%, #e0eef0 100%);
+      font-family: "Poppins", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      color: #192d34;
+      overflow: hidden;
+    }
+    #scheduli-canvas {
+      width: 100vw;
+      height: 100vh;
+      display: block;
+    }
+    #loading {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      pointer-events: none;
+    }
+    #loading h1 {
+      margin: 0;
+      font-size: 28px;
+      font-weight: 700;
+      color: #2f5560;
+    }
+    #loading p {
+      margin: 0;
+      font-size: 14px;
+      color: #417782;
+    }
+  </style>
+</head>
+<body>
+  <div id="loading">
+    <h1>Scheduli</h1>
+    <p>Loading Rust + GPUI WebAssembly bundle…</p>
+  </div>
+  <canvas id="scheduli-canvas"></canvas>
+</body>
+</html>

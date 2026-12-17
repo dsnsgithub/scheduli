@@ -1,102 +1,51 @@
-name: Build iOS IPA (gpui-mobile)
+name: Build iOS (IPA + WidgetKit Extension)
 
 on:
-  workflow_dispatch:
   push:
-    branches: ["main"]
+    branches: [main, master]
+    paths:
+      - "apps/mobile/**"
+      - "Cargo.toml"
+      - ".github/workflows/build-ios.yml"
+  workflow_dispatch:
 
 jobs:
   build-ios:
+    name: Build iOS IPA (gpui-mobile + WidgetKit)
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v4
 
-      - name: Set up Rust & iOS target
+      - name: Install Rust iOS target
         uses: dtolnay/rust-toolchain@stable
         with:
           targets: aarch64-apple-ios
 
-      - uses: Swatinem/rust-cache@v2
-
       - name: Install XcodeGen
         run: brew install xcodegen
 
-      - name: Compile Rust static library (libscheduli_mobile_gpui.a)
+      - name: Build Rust staticlib for iOS (aarch64-apple-ios)
         run: |
-          cargo build --lib --target aarch64-apple-ios --release
+          cargo build -p scheduli-mobile-gpui --target aarch64-apple-ios --release
+          mkdir -p apps/mobile/ios/libs/device
+          cp target/aarch64-apple-ios/release/libscheduli_mobile_gpui.a apps/mobile/ios/libs/device/
 
-      - name: Generate Xcode project
-        working-directory: ios
-        run: xcodegen generate --spec project.yml
-
-      - name: Import Apple signing certificate & provisioning profile (if configured)
-        if: ${{ secrets.IOS_CERTIFICATE_BASE64 != '' && secrets.IOS_PROVISIONING_PROFILE_BASE64 != '' }}
-        env:
-          IOS_CERTIFICATE_BASE64: ${{ secrets.IOS_CERTIFICATE_BASE64 }}
-          IOS_CERTIFICATE_PASSWORD: ${{ secrets.IOS_CERTIFICATE_PASSWORD }}
-          IOS_PROVISIONING_PROFILE_BASE64: ${{ secrets.IOS_PROVISIONING_PROFILE_BASE64 }}
-          KEYCHAIN_PASSWORD: ${{ secrets.KEYCHAIN_PASSWORD }}
+      - name: Generate Xcode project & build unsigned .ipa
+        working-directory: apps/mobile/ios
         run: |
-          KEYCHAIN_PATH="${RUNNER_TEMP}/app-signing.keychain-db"
-          CERT_PATH="${RUNNER_TEMP}/certificate.p12"
-          PROFILE_PATH="${RUNNER_TEMP}/profile.mobileprovision"
-
-          echo "$IOS_CERTIFICATE_BASE64" | base64 --decode > "$CERT_PATH"
-          echo "$IOS_PROVISIONING_PROFILE_BASE64" | base64 --decode > "$PROFILE_PATH"
-
-          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
-          security set-keychain-settings -lut 21600 "$KEYCHAIN_PATH"
-          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
-          security import "$CERT_PATH" -P "$IOS_CERTIFICATE_PASSWORD" -A -t cert -f pkcs12 -k "$KEYCHAIN_PATH"
-          security set-key-partition-list -S apple-tool:,apple: -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
-          security list-keychain -d user -s "$KEYCHAIN_PATH"
-
-          mkdir -p ~/Library/MobileDevice/Provisioning\ Profiles
-          cp "$PROFILE_PATH" ~/Library/MobileDevice/Provisioning\ Profiles/
-
-      - name: Archive & export signed IPA (when signing secrets are set)
-        if: ${{ secrets.IOS_CERTIFICATE_BASE64 != '' && secrets.IOS_PROVISIONING_PROFILE_BASE64 != '' }}
-        working-directory: ios
-        env:
-          SKIP_RUST_PREBUILD: "1"
-          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
-        run: |
-          xcodebuild archive \
-            -project Scheduli.xcodeproj \
-            -scheme Scheduli \
+          xcodegen generate
+          xcodebuild -project ScheduliMobile.xcodeproj \
+            -scheme ScheduliMobile \
+            -sdk iphoneos \
             -configuration Release \
-            -destination "generic/platform=iOS" \
-            -archivePath "${RUNNER_TEMP}/Scheduli.xcarchive" \
-            DEVELOPMENT_TEAM="${APPLE_TEAM_ID}" \
-            CODE_SIGN_STYLE=Manual
-
-          xcodebuild -exportArchive \
-            -archivePath "${RUNNER_TEMP}/Scheduli.xcarchive" \
-            -exportPath "${RUNNER_TEMP}/ipa" \
-            -exportOptionsPlist ExportOptions.plist
-
-      - name: Build unsigned IPA (fallback when signing secrets are not set)
-        if: ${{ secrets.IOS_CERTIFICATE_BASE64 == '' || secrets.IOS_PROVISIONING_PROFILE_BASE64 == '' }}
-        working-directory: ios
-        env:
-          SKIP_RUST_PREBUILD: "1"
-        run: |
-          xcodebuild archive \
-            -project Scheduli.xcodeproj \
-            -scheme Scheduli \
-            -configuration Release \
-            -destination "generic/platform=iOS" \
-            -archivePath "${RUNNER_TEMP}/Scheduli.xcarchive" \
-            CODE_SIGNING_ALLOWED=NO \
-            CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGN_IDENTITY=""
-
-          mkdir -p "${RUNNER_TEMP}/ipa/Payload"
-          cp -R "${RUNNER_TEMP}/Scheduli.xcarchive/Products/Applications/Scheduli.app" "${RUNNER_TEMP}/ipa/Payload/"
-          (cd "${RUNNER_TEMP}/ipa" && zip -r -q Scheduli-unsigned.ipa Payload)
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO
+          mkdir -p build/Payload
+          cp -r build/Build/Products/Release-iphoneos/ScheduliMobile.app build/Payload/
+          (cd build && zip -qr ScheduliMobile-unsigned.ipa Payload)
 
       - name: Upload iOS IPA artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Scheduli-ios-ipa
-          path: ${{ runner.temp }}/ipa/*.ipa
+          name: scheduli-ios-ipa
+          path: apps/mobile/ios/build/ScheduliMobile-unsigned.ipa

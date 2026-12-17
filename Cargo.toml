@@ -1,45 +1,9 @@
-[package]
-name = "scheduli-mobile-gpui"
-version = "1.0.0"
-edition = "2024"
-description = "Native mobile rewrite of Scheduli in Rust + GPUI (iOS, Android, and desktop preview)"
-
-[lib]
-name = "scheduli_mobile_gpui"
-crate-type = ["cdylib", "staticlib", "rlib"]
-path = "src/lib.rs"
-
-[[bin]]
-name = "scheduli-mobile-gpui"
-path = "src/main.rs"
-
-[dependencies]
-serde = { version = "1.0", features = ["derive"] }
-serde_json = "1.0"
-chrono = { version = "0.4", features = ["serde"] }
-ureq = { version = "2.10", features = ["json"] }
-dirs = "5.0"
-anyhow = "1.0"
-log = "0.4"
-
-# Desktop preview backend (Linux, macOS, Windows)
-[target.'cfg(not(any(target_os = "ios", target_os = "android")))'.dependencies]
-gpui = "0.2.2"
-
-# Mobile backend via gpui-mobile (iOS Metal/CoreText & Android Vulkan/wgpu)
-[target.'cfg(any(target_os = "ios", target_os = "android"))'.dependencies]
-gpui = { package = "gpui-pre", version = "=0.3.12", default-features = false }
-gpui-mobile = { git = "https://github.com/itsbalamurali/gpui-mobile", default-features = false }
-
-[target.'cfg(target_os = "ios")'.dependencies]
-objc2 = "0.6"
-
-[target.'cfg(target_os = "android")'.dependencies]
-android_logger = "0.15"
-android-activity = { version = "0.6.1", features = ["native-activity"] }
-
-[target.'cfg(not(any(target_os = "ios", target_os = "android")))'.dev-dependencies]
-gpui = { version = "0.2.2", features = ["test-support"] }
+[workspace]
+resolver = "2"
+members = [
+    "apps/web",
+    "apps/mobile",
+]
 
 [profile.dev]
 debug = 0
