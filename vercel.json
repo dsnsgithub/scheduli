@@ -19,6 +19,6 @@
     }
   ],
   "rewrites": [
-    { "source": "/((?!fonts/|mobile/|database/|pkg/|styles\\.css|app\\.js|favicon\\.ico).*)", "destination": "/index.html" }
+    { "source": "/((?!fonts/|mobile/|dynamic/|database/|pkg/|styles\\.css|app\\.js|favicon\\.ico|scheduli\\.png|schedule\\.svg).*)", "destination": "/index.html" }
   ]
 }

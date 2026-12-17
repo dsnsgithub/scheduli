@@ -27,9 +27,11 @@ fs.mkdirSync(distDir, { recursive: true });
 // Copy static web app shell (index.html, styles.css, app.js)
 copyDir(path.join(webRoot, "web"), distDir);
 
-// Copy bundled Poppins fonts, mobile store badges, and DVHS bell schedule presets
+// Copy ALL public assets (dynamic/ day icons, mobile/ mockups & badges, favicon.ico, scheduli.png)
+copyDir(path.join(webRoot, "assets", "public"), distDir);
+
+// Copy bundled Poppins fonts and DVHS bell schedule presets
 copyDir(path.join(webRoot, "assets", "fonts"), path.join(distDir, "fonts"));
-copyDir(path.join(webRoot, "assets", "public", "mobile"), path.join(distDir, "mobile"));
 copyDir(path.join(webRoot, "assets", "database", "dvhs"), path.join(distDir, "database", "dvhs"));
 
 console.log(`Built Scheduli web bundle into ${distDir}`);
