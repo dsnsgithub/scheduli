@@ -589,3 +589,440 @@ body {
   .about-phones { display: none; }
   .event-editor-row { grid-template-columns: 1fr 1fr; }
 }
+
+/* ==========================================================================
+   Exact Next.js /create Page Styles (create.tsx, Routine.tsx, EventEditor.tsx,
+   Event.tsx, InactiveDayEditor.tsx, InactiveDay.tsx, ActiveRoutineDay.tsx)
+   ========================================================================== */
+.create-card {
+  background: var(--w200);
+  border: 2px solid var(--w300);
+  border-radius: 8px;
+  padding: 40px;
+  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.08);
+}
+
+.create-header-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.create-h2 {
+  margin: 0;
+  font-size: 30px;
+  line-height: 36px;
+  font-weight: 700;
+  color: #000;
+}
+
+.create-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.create-action-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 400;
+  color: #000;
+  background: var(--w300);
+  border: 2px solid var(--w400);
+  border-radius: 6px;
+  padding: 12px 16px;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.create-action-btn:hover {
+  background: var(--w400);
+}
+
+.create-action-btn svg {
+  width: 18px;
+  height: 18px;
+}
+
+.create-action-btn.danger {
+  background: #fca5a5;
+  border-color: #f87171;
+  color: #000;
+}
+
+.create-action-btn.danger:hover {
+  background: #f87171;
+}
+
+.create-info-grid {
+  margin-top: 24px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 24px;
+}
+
+.create-field-label {
+  display: block;
+  font-size: 18px;
+  font-weight: 600;
+  color: #000;
+}
+
+.create-input {
+  margin-top: 8px;
+  width: 100%;
+  font-family: inherit;
+  font-size: 16px;
+  padding: 12px;
+  border-radius: 4px;
+  border: 2px solid var(--w500);
+  background: var(--w200);
+  color: #000;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+  outline: none;
+}
+
+.create-input:focus {
+  border-color: var(--w600);
+}
+
+/* Nested Inactive Days Card (InactiveDayEditor.tsx) */
+.inactive-days-box {
+  margin-top: 32px;
+  padding: 24px;
+  background: var(--w100);
+  border: 2px solid var(--w300);
+  border-radius: 8px;
+  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.08);
+}
+
+.inactive-days-title {
+  margin: 0 0 12px;
+  font-size: 20px;
+  font-weight: 700;
+  color: #000;
+}
+
+.inactive-days-list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.inactive-day-chip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-width: 180px;
+  padding: 12px 16px;
+  background: var(--w300);
+  border-radius: 8px;
+  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+}
+
+.inactive-day-chip h4 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: #000;
+}
+
+.inactive-day-chip .inactive-day-date {
+  margin-top: 2px;
+  font-size: 13px;
+  font-weight: 400;
+}
+
+.square-plus-btn {
+  width: 64px;
+  height: 64px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--w400);
+  border: none;
+  border-radius: 8px;
+  color: #000;
+  cursor: pointer;
+  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+  transition: background 0.15s ease;
+}
+
+.square-plus-btn:hover {
+  background: var(--w500);
+}
+
+.square-plus-btn svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* Routines + EventEditor outer <section> (create.tsx) */
+.create-section {
+  margin-top: 16px;
+  background: var(--w200);
+  border: 2px solid var(--w300);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.routines-top {
+  padding: 40px;
+  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.08);
+}
+
+.routines-bar {
+  margin-top: 32px;
+  padding: 24px;
+  background: var(--w100);
+  border: 2px solid var(--w300);
+  border-radius: 8px;
+  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.08);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+}
+
+.routine-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border-radius: 4px;
+  background: var(--w200);
+  border: 2px solid var(--w200);
+  color: #000;
+  font-size: 16px;
+  cursor: pointer;
+  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.08);
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.routine-pill:hover {
+  border-color: var(--w400);
+}
+
+.routine-pill.selected {
+  background: var(--w300);
+  border-color: var(--w400);
+}
+
+.icon-x-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: none;
+  padding: 4px;
+  color: #000;
+  cursor: pointer;
+}
+
+.icon-x-btn svg {
+  width: 20px;
+  height: 20px;
+}
+
+.plus-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--w400);
+  border: none;
+  border-radius: 4px;
+  padding: 14px 16px;
+  color: #000;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.plus-pill-btn:hover {
+  background: var(--w500);
+}
+
+.plus-pill-btn svg {
+  width: 16px;
+  height: 16px;
+}
+
+.create-hr {
+  margin: 0;
+  border: none;
+  border-top: 1px solid var(--w400);
+}
+
+/* EventEditor (EventEditor.tsx) */
+.event-editor {
+  padding: 40px;
+  background: var(--w200);
+}
+
+.event-editor-title {
+  margin: 0;
+  font-size: 24px;
+  line-height: 32px;
+  font-weight: 700;
+  color: #000;
+}
+
+.active-days-box {
+  margin-top: 32px;
+  padding: 24px;
+  background: var(--w100);
+  border-radius: 8px;
+  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.08);
+}
+
+.active-days-title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  color: #000;
+}
+
+.active-days-list {
+  margin-top: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.active-day-pill {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-width: 140px;
+  padding: 8px 16px;
+  background: var(--w300);
+  border-radius: 4px;
+  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+  color: #000;
+  font-size: 16px;
+}
+
+/* Event Card (Event.tsx) — preserves .shadow-xl > .flex > button selector for Playwright */
+.event-card-outer {
+  display: flex;
+  flex-direction: column;
+  margin-top: 32px;
+}
+
+.event-card-outer > .shadow-xl {
+  padding: 32px;
+  margin-top: 24px;
+  background: var(--w100);
+  border-radius: 8px;
+  border: 2px solid var(--w300);
+  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.08);
+}
+
+.event-card-outer > .shadow-xl > .flex {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.event-name-col {
+  flex: 1;
+}
+
+.event-times-grid {
+  margin-top: 24px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  align-items: center;
+}
+
+.add-event-wrap {
+  display: grid;
+  justify-items: end;
+}
+
+.add-event-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: 256px;
+  margin-top: 24px;
+  padding: 16px;
+  background: var(--w400);
+  border: none;
+  border-radius: 4px;
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 400;
+  color: #000;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.add-event-btn:hover {
+  background: var(--w500);
+}
+
+.add-event-btn svg {
+  width: 16px;
+  height: 16px;
+}
+
+/* Modals (ImportSchedule, ActiveDayModal, InactiveDayModal) */
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(17, 24, 39, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  z-index: 80;
+}
+
+.modal-panel {
+  width: 100%;
+  max-width: 520px;
+  background: var(--w100);
+  border: 2px solid var(--w300);
+  border-radius: 12px;
+  padding: 28px;
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+}
+
+.modal-panel h3 {
+  margin: 0 0 12px;
+  font-size: 22px;
+  font-weight: 700;
+  color: #000;
+}
+
+.modal-actions {
+  margin-top: 20px;
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+@media (max-width: 1024px) {
+  .create-card, .routines-top, .event-editor { padding: 24px; }
+  .create-info-grid { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 640px) {
+  .create-card, .routines-top, .event-editor { padding: 16px; }
+  .event-card-outer > .shadow-xl { padding: 16px; }
+  .event-times-grid { grid-template-columns: 1fr; }
+  .add-event-wrap { justify-items: stretch; }
+  .add-event-btn { width: 100%; }
+}

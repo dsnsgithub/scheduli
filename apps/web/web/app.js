@@ -4,20 +4,23 @@ const REMOVED_KEY = "removedPeriods";
 
 const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
+const FULL_WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
 function defaultSchedule() {
   return {
     about: {
-      name: "My Schedule",
+      name: "Custom Schedule",
       startDate: "2026-01-01",
       endDate: "2027-12-31",
       inactiveDays: [],
     },
     routines: {
       "Routine 1": {
-        days: [1, 2, 3, 4, 5],
+        officialName: "Routine 1",
+        days: [0, 1, 2, 3, 4, 5, 6],
         events: [
-          { name: "Event 1", startTime: "08:30", endTime: "09:20" },
-          { name: "Event 2", startTime: "09:30", endTime: "10:20" },
+          { rawPeriodName: "Event 1", name: "Event 1", startTime: "08:30", endTime: "09:20" },
+          { rawPeriodName: "Event 2", name: "Event 2", startTime: "09:30", endTime: "10:20" },
         ],
       },
     },
@@ -106,7 +109,7 @@ const state = {
         ? defaultSchedule()
         : demoPreset === "empty"
           ? null
-          : loadJson(STORAGE_KEY) || dvhsSchedule(),
+          : loadJson(STORAGE_KEY),
   periodNames: loadJson(PERIOD_NAMES_KEY) || {},
   removedPeriods: loadJson(REMOVED_KEY) || [],
   currentRoutine: "",
@@ -403,95 +406,251 @@ function renderHome(root) {
   `;
 }
 
+const SVG_IMPORT = `<svg viewBox="0 0 512 512" fill="currentColor"><path d="M128 64c0-35.3 28.7-64 64-64H352V128c0 17.7 14.3 32 32 32H512V448c0 35.3-28.7 64-64 64H192c-35.3 0-64-28.7-64-64V336H302.1l-39 39c-9.4 9.4-9.4 24.6 0 33.9s24.6 9.4 33.9 0l80-80c9.4-9.4 9.4-24.6 0-33.9l-80-80c-9.4-9.4-24.6-9.4-33.9 0s-9.4 24.6 0 33.9l39 39H128V64zm0 224v48H24c-13.3 0-24-10.7-24-24s10.7-24 24-24H128zM512 128H384V0L512 128z"/></svg>`;
+const SVG_EXPORT = `<svg viewBox="0 0 576 512" fill="currentColor"><path d="M0 64C0 28.7 28.7 0 64 0H224V128c0 17.7 14.3 32 32 32H384V288H216c-13.3 0-24 10.7-24 24s10.7 24 24 24H384V448c0 35.3-28.7 64-64 64H64c-35.3 0-64-28.7-64-64V64zM384 336V288H494.1l-39-39c-9.4-9.4-9.4-24.6 0-33.9s24.6-9.4 33.9 0l80 80c9.4 9.4 9.4 24.6 0 33.9l-80 80c-9.4 9.4-24.6 9.4-33.9 0s-9.4-24.6 0-33.9l39-39H384zm0-208H256V0L384 128z"/></svg>`;
+const SVG_TRASH = `<svg viewBox="0 0 448 512" fill="currentColor"><path d="M135.2 17.7L128 32H32C14.3 32 0 46.3 0 64S14.3 96 32 96H416c17.7 0 32-14.3 32-32s-14.3-32-32-32H320l-7.2-14.3C307.4 6.8 296.3 0 284.2 0H163.8c-12.1 0-23.2 6.8-28.6 17.7zM416 128H32L53.2 467c1.6 25.3 22.6 45 47.9 45H346.9c25.3 0 46.3-19.7 47.9-45L416 128z"/></svg>`;
+const SVG_PLUS = `<svg viewBox="0 0 448 512" fill="currentColor"><path d="M256 80c0-17.7-14.3-32-32-32s-32 14.3-32 32V224H48c-17.7 0-32 14.3-32 32s14.3 32 32 32H192V432c0 17.7 14.3 32 32 32s32-14.3 32-32V288H400c17.7 0 32-14.3 32-32s-14.3-32-32-32H256V80z"/></svg>`;
+const SVG_XMARK = `<svg viewBox="0 0 384 512" fill="currentColor"><path d="M342.6 150.6c12.5-12.5 12.5-32.8 0-45.3s-32.8-12.5-45.3 0L192 210.7 86.6 105.4c-12.5-12.5-32.8-12.5-45.3 0s-12.5 32.8 0 45.3L146.7 256 41.4 361.4c-12.5 12.5-12.5 32.8 0 45.3s32.8 12.5 45.3 0L192 301.3 297.4 406.6c12.5 12.5 32.8 12.5 45.3 0s12.5-32.8 0-45.3L237.3 256 342.6 150.6z"/></svg>`;
+
+function formatRoutineDayLabel(day) {
+  if (typeof day === "number" || (typeof day === "string" && /^[0-6]$/.test(day))) {
+    return FULL_WEEKDAYS[Number(day)] || String(day);
+  }
+  if (Array.isArray(day)) return `${day[0]} to ${day[1]}`;
+  return String(day);
+}
+
+function sortRoutineEvents(events) {
+  events.sort((a, b) => parseHhmmToSecs(a.startTime) - parseHhmmToSecs(b.startTime));
+}
+
+function openModal(html, onBind) {
+  closeModal();
+  const backdrop = document.createElement("div");
+  backdrop.className = "modal-backdrop";
+  backdrop.id = "scheduli-modal";
+  backdrop.innerHTML = `<div class="modal-panel">${html}</div>`;
+  backdrop.addEventListener("click", (e) => {
+    if (e.target === backdrop) closeModal();
+  });
+  document.body.appendChild(backdrop);
+  if (onBind) onBind(backdrop);
+}
+
+function closeModal() {
+  const existing = document.getElementById("scheduli-modal");
+  if (existing) existing.remove();
+}
+
 function renderCreate(root) {
   if (!state.schedule) {
     state.schedule = defaultSchedule();
     state.currentRoutine = "Routine 1";
     saveState();
   }
+  if (!Array.isArray(state.schedule.about.inactiveDays)) {
+    state.schedule.about.inactiveDays = [];
+  }
   const routineNames = Object.keys(state.schedule.routines);
   if (!state.schedule.routines[state.currentRoutine]) {
     state.currentRoutine = routineNames[0] || "";
   }
   const routine = state.schedule.routines[state.currentRoutine];
+  const officialRoutineName = (routine && routine.officialName) || state.currentRoutine;
+  const isSchoolPreset = (state.schedule.about.name || "").includes("School Schedule");
 
   root.innerHTML = `
     <div class="next-container">
-      <section class="panel-card">
-        <h2 class="panel-title">Create / Edit Schedule</h2>
-        <div class="btn-row">
-          <button class="btn btn-primary" id="btn-import-dvhs">Import DVHS Schedule</button>
-          <button class="btn" id="btn-import-default">Import Default Schedule</button>
-          <button class="btn" id="btn-export-ics">Export .ics</button>
-          <button class="btn btn-danger" id="btn-reset">Reset to Default</button>
-        </div>
-        <div class="grid-3">
-          <div class="field">
-            <label for="sched-name">Schedule Name</label>
-            <input id="sched-name" value="${escapeAttr(state.schedule.about.name)}" />
-          </div>
-          <div class="field">
-            <label for="sched-start">Start Date</label>
-            <input id="sched-start" type="date" value="${escapeAttr(state.schedule.about.startDate)}" />
-          </div>
-          <div class="field">
-            <label for="sched-end">End Date</label>
-            <input id="sched-end" type="date" value="${escapeAttr(state.schedule.about.endDate)}" />
+      <div class="create-card">
+        <div class="create-header-row">
+          <h2 class="create-h2">General Information</h2>
+          <div class="create-actions">
+            <button type="button" class="create-action-btn" id="btn-open-import">
+              ${SVG_IMPORT}
+              <span>Import</span>
+            </button>
+            <button type="button" class="create-action-btn" id="btn-export-ics">
+              ${SVG_EXPORT}
+              <span>Export .ics</span>
+            </button>
+            <button type="button" class="create-action-btn danger" id="btn-reset">
+              ${SVG_TRASH}
+              <span>Reset Schedule</span>
+            </button>
           </div>
         </div>
-      </section>
 
-      <section class="panel-card">
-        <div class="btn-row">
-          ${routineNames.map((rn) => `<button class="btn ${rn === state.currentRoutine ? "btn-primary" : ""}" data-select-routine="${escapeAttr(rn)}">${escapeHtml(rn)}</button>`).join("")}
-          <button class="btn" id="btn-add-routine">+ Add Routine</button>
+        <div class="create-info-grid">
+          <div>
+            <label class="create-field-label" for="sched-name">Name</label>
+            <input id="sched-name" class="create-input" maxLength="32" value="${escapeAttr(state.schedule.about.name)}" />
+          </div>
+          <div>
+            <label class="create-field-label" for="sched-start">Start Date</label>
+            <input id="sched-start" type="date" class="create-input" value="${escapeAttr(state.schedule.about.startDate)}" />
+          </div>
+          <div>
+            <label class="create-field-label" for="sched-end">End Date</label>
+            <input id="sched-end" type="date" class="create-input" value="${escapeAttr(state.schedule.about.endDate)}" />
+          </div>
         </div>
 
-        ${routine ? `
-          <h3 class="panel-title" style="font-size:20px;">${escapeHtml(state.currentRoutine)}'s Events</h3>
-          ${routine.events.map((ev, idx) => `
-            <div class="event-editor-row" data-ev-idx="${idx}">
-              <input data-field="name" value="${escapeAttr(ev.name)}" aria-label="Event Name" />
-              <input data-field="startTime" type="time" value="${escapeAttr(ev.startTime)}" aria-label="Start Time" />
-              <input data-field="endTime" type="time" value="${escapeAttr(ev.endTime)}" aria-label="End Time" />
-              <button class="btn btn-danger" data-del-ev="${idx}">Delete</button>
-            </div>`).join("")}
-          <div class="btn-row" style="margin-top:14px;">
-            <button class="btn btn-primary" id="btn-add-event">Add Event</button>
+        <div class="inactive-days-box">
+          <h3 class="inactive-days-title">Inactive Days:</h3>
+          <div class="inactive-days-list">
+            ${(state.schedule.about.inactiveDays || []).map((item, idx) => `
+              <div class="inactive-day-chip">
+                <div>
+                  <h4>${escapeHtml(item.description || "Inactive Day")}</h4>
+                  <div class="inactive-day-date">${escapeHtml(Array.isArray(item.days) ? `${item.days[0]} to ${item.days[1]}` : item.days)}</div>
+                </div>
+                <button type="button" class="icon-x-btn" data-del-inactive="${idx}" aria-label="Remove inactive day">${SVG_XMARK}</button>
+              </div>
+            `).join("")}
+            <button type="button" class="square-plus-btn" id="btn-add-inactive" aria-label="Add inactive day">
+              ${SVG_PLUS}
+            </button>
           </div>
+        </div>
+      </div>
 
-          <h4 style="margin:22px 0 6px;font-size:16px;">Active Days for ${escapeHtml(state.currentRoutine)}</h4>
-          <div class="day-chips">
-            ${WEEKDAYS.map((label, d) => {
-              const days = routine.days || routine.activeDays || [];
-              return `<button class="day-chip ${days.includes(d) ? "active" : ""}" data-toggle-day="${d}">${label}</button>`;
+      <section class="create-section">
+        <div class="routines-top">
+          <h2 class="create-h2">Routines</h2>
+          <div class="routines-bar">
+            ${routineNames.map((rn) => {
+              const rName = state.schedule.routines[rn].officialName || rn;
+              const selected = rn === state.currentRoutine;
+              return `
+                <div class="routine-pill ${selected ? "selected" : ""}" data-select-routine="${escapeAttr(rn)}">
+                  <span>${escapeHtml(rName)}</span>
+                  <button type="button" class="icon-x-btn" data-del-routine="${escapeAttr(rn)}" aria-label="Remove routine">${SVG_XMARK}</button>
+                </div>
+              `;
             }).join("")}
+            <button type="button" class="plus-pill-btn" id="btn-add-routine" aria-label="Create Routine">
+              ${SVG_PLUS}
+            </button>
           </div>
-        ` : ""}
+        </div>
+
+        <hr class="create-hr" />
+
+        ${isSchoolPreset ? `
+          <div class="event-editor">
+            <h3 class="event-editor-title" style="font-weight:400;">
+              Since you used a school preset, use the
+              <a href="/settings" data-route="settings" style="color:#1d4ed8;text-decoration:none;font-weight:500;">Settings page</a>
+              to customize period names and remove periods.
+            </h3>
+          </div>
+        ` : routine ? `
+          <div class="event-editor">
+            <div>
+              <h3 class="event-editor-title">${escapeHtml(officialRoutineName)}'s Events</h3>
+            </div>
+
+            <div class="active-days-box">
+              <h4 class="active-days-title">Active Days for ${escapeHtml(officialRoutineName)}</h4>
+              <div class="active-days-list">
+                ${(routine.days || []).map((d, dIdx) => `
+                  <div class="active-day-pill">
+                    <span>${escapeHtml(formatRoutineDayLabel(d))}</span>
+                    <button type="button" class="icon-x-btn" data-del-active-day="${dIdx}" aria-label="Remove active day">${SVG_XMARK}</button>
+                  </div>
+                `).join("")}
+                <button type="button" class="plus-pill-btn" id="btn-add-active-day" aria-label="Add active day">
+                  ${SVG_PLUS}
+                </button>
+              </div>
+            </div>
+
+            ${(routine.events || []).map((ev, idx) => `
+              <div class="event-card-outer" data-ev-idx="${idx}">
+                <div class="shadow-xl">
+                  <div class="flex">
+                    <div class="event-name-col">
+                      <label class="create-field-label">Name:</label>
+                      <input class="create-input" data-field="name" maxLength="32" value="${escapeAttr(ev.name)}" />
+                    </div>
+                    <button type="button" class="icon-x-btn" data-del-ev="${idx}" aria-label="Delete event">${SVG_XMARK}</button>
+                  </div>
+
+                  <div class="event-times-grid">
+                    <div>
+                      <label class="create-field-label">Start Time:</label>
+                      <input class="create-input" type="time" data-field="startTime" value="${escapeAttr(ev.startTime)}" />
+                    </div>
+                    <div>
+                      <label class="create-field-label">End Time:</label>
+                      <input class="create-input" type="time" data-field="endTime" value="${escapeAttr(ev.endTime)}" />
+                    </div>
+                  </div>
+                </div>
+              </div>
+            `).join("")}
+
+            <div class="add-event-wrap">
+              <div>
+                <button type="button" class="add-event-btn" id="btn-add-event">
+                  ${SVG_PLUS}
+                  Add Event
+                </button>
+              </div>
+            </div>
+          </div>
+        ` : `
+          <div class="event-editor">
+            <h3 class="event-editor-title">No Routine Selected.</h3>
+          </div>
+        `}
       </section>
     </div>
   `;
 
-  root.querySelector("#btn-import-dvhs").onclick = () => {
-    state.schedule = dvhsSchedule();
-    state.currentRoutine = Object.keys(state.schedule.routines)[0];
-    state.periodNames = {};
-    state.removedPeriods = [];
-    saveState();
-    showToast("Imported Dougherty Valley High School schedule.");
-    render();
+  bindInlineRoutes(root);
+
+  // Import Modal
+  root.querySelector("#btn-open-import").onclick = () => {
+    openModal(`
+      <h3>Import Schedule</h3>
+      <p style="margin:0 0 16px;color:#374151;font-size:14px;">Choose a school preset or reset to the default custom schedule.</p>
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        <button type="button" class="create-action-btn" id="modal-import-dvhs" style="justify-content:center;">Dougherty Valley High School</button>
+        <button type="button" class="create-action-btn" id="modal-import-default" style="justify-content:center;">Default Custom Schedule</button>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn" id="modal-cancel">Cancel</button>
+      </div>
+    `, (modal) => {
+      modal.querySelector("#modal-import-dvhs").onclick = () => {
+        state.schedule = dvhsSchedule();
+        state.currentRoutine = Object.keys(state.schedule.routines)[0];
+        state.periodNames = {};
+        state.removedPeriods = [];
+        saveState();
+        closeModal();
+        showToast("Imported Dougherty Valley High School schedule.");
+        render();
+      };
+      modal.querySelector("#modal-import-default").onclick = () => {
+        state.schedule = defaultSchedule();
+        state.currentRoutine = Object.keys(state.schedule.routines)[0];
+        state.periodNames = {};
+        state.removedPeriods = [];
+        saveState();
+        closeModal();
+        showToast("Imported Default Schedule.");
+        render();
+      };
+      modal.querySelector("#modal-cancel").onclick = closeModal;
+    });
   };
-  root.querySelector("#btn-import-default").onclick = () => {
-    state.schedule = defaultSchedule();
-    state.currentRoutine = Object.keys(state.schedule.routines)[0];
-    state.periodNames = {};
-    state.removedPeriods = [];
-    saveState();
-    showToast("Imported Default Schedule.");
-    render();
-  };
+
   root.querySelector("#btn-export-ics").onclick = exportIcs;
+
   root.querySelector("#btn-reset").onclick = () => {
+    if (!confirm("Are you sure that you want to reset your entire schedule?")) return;
     state.schedule = defaultSchedule();
     state.currentRoutine = "Routine 1";
     state.periodNames = {};
@@ -505,52 +664,173 @@ function renderCreate(root) {
   root.querySelector("#sched-start").oninput = (e) => { state.schedule.about.startDate = e.target.value; saveState(); };
   root.querySelector("#sched-end").oninput = (e) => { state.schedule.about.endDate = e.target.value; saveState(); };
 
-  root.querySelectorAll("[data-select-routine]").forEach((btn) => {
-    btn.onclick = () => { state.currentRoutine = btn.dataset.selectRoutine; render(); };
+  // Inactive days
+  root.querySelectorAll("[data-del-inactive]").forEach((btn) => {
+    btn.onclick = () => {
+      state.schedule.about.inactiveDays.splice(Number(btn.dataset.delInactive), 1);
+      saveState();
+      render();
+    };
+  });
+
+  root.querySelector("#btn-add-inactive").onclick = () => {
+    openModal(`
+      <h3>Add Inactive Day</h3>
+      <div style="display:flex;flex-direction:column;gap:12px;">
+        <div>
+          <label class="create-field-label" style="font-size:15px;">Description</label>
+          <input id="inact-desc" class="create-input" placeholder="e.g. Winter Break" />
+        </div>
+        <div>
+          <label class="create-field-label" style="font-size:15px;">Date</label>
+          <input id="inact-start" type="date" class="create-input" />
+        </div>
+        <div>
+          <label class="create-field-label" style="font-size:15px;">End Date (optional, for range)</label>
+          <input id="inact-end" type="date" class="create-input" />
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn" id="modal-cancel">Cancel</button>
+        <button type="button" class="btn btn-primary" id="modal-save">Add</button>
+      </div>
+    `, (modal) => {
+      modal.querySelector("#modal-cancel").onclick = closeModal;
+      modal.querySelector("#modal-save").onclick = () => {
+        const desc = modal.querySelector("#inact-desc").value.trim() || "Inactive Day";
+        const start = modal.querySelector("#inact-start").value;
+        const end = modal.querySelector("#inact-end").value;
+        if (!start) return;
+        state.schedule.about.inactiveDays.push({
+          description: desc,
+          days: end && end !== start ? [start, end] : start,
+        });
+        saveState();
+        closeModal();
+        render();
+      };
+    });
+  };
+
+  // Routines selection & removal
+  root.querySelectorAll("[data-select-routine]").forEach((pill) => {
+    pill.onclick = (e) => {
+      if (e.target.closest("[data-del-routine]")) return;
+      state.currentRoutine = pill.dataset.selectRoutine;
+      render();
+    };
+  });
+
+  root.querySelectorAll("[data-del-routine]").forEach((btn) => {
+    btn.onclick = (e) => {
+      e.stopPropagation();
+      if (Object.keys(state.schedule.routines).length <= 1) {
+        alert("You must have at least one routine.");
+        return;
+      }
+      delete state.schedule.routines[btn.dataset.delRoutine];
+      state.currentRoutine = Object.keys(state.schedule.routines)[0];
+      saveState();
+      render();
+    };
   });
 
   root.querySelector("#btn-add-routine").onclick = () => {
-    const n = `Routine ${Object.keys(state.schedule.routines).length + 1}`;
-    state.schedule.routines[n] = { days: [], events: [{ name: "Event 1", startTime: "08:00", endTime: "09:00" }] };
-    state.currentRoutine = n;
+    const entered = prompt("Please enter a routine name:");
+    if (!entered || !entered.trim()) return;
+    const name = entered.trim();
+    state.schedule.routines[name] = {
+      officialName: name,
+      days: [1, 2, 3],
+      events: [{ rawPeriodName: "New Event!!", name: "New Event!!", startTime: "08:40", endTime: "08:45" }],
+    };
+    state.currentRoutine = name;
     saveState();
     render();
   };
 
-  if (routine) {
-    root.querySelectorAll(".event-editor-row").forEach((row) => {
-      const idx = Number(row.dataset.evIdx);
-      row.querySelectorAll("input").forEach((inp) => {
-        inp.oninput = () => {
-          routine.events[idx][inp.dataset.field] = inp.value;
+  if (routine && !isSchoolPreset) {
+    root.querySelectorAll("[data-del-active-day]").forEach((btn) => {
+      btn.onclick = () => {
+        routine.days.splice(Number(btn.dataset.delActiveDay), 1);
+        saveState();
+        render();
+      };
+    });
+
+    root.querySelector("#btn-add-active-day").onclick = () => {
+      openModal(`
+        <h3>Add Active Day</h3>
+        <div style="display:flex;flex-direction:column;gap:12px;">
+          <div>
+            <label class="create-field-label" style="font-size:15px;">Day of Week</label>
+            <select id="active-weekday" class="create-input">
+              ${FULL_WEEKDAYS.map((w, i) => `<option value="${i}">${w}</option>`).join("")}
+            </select>
+          </div>
+          <div>
+            <label class="create-field-label" style="font-size:15px;">Or Specific Date (optional)</label>
+            <input id="active-date" type="date" class="create-input" />
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn" id="modal-cancel">Cancel</button>
+          <button type="button" class="btn btn-primary" id="modal-save">Add</button>
+        </div>
+      `, (modal) => {
+        modal.querySelector("#modal-cancel").onclick = closeModal;
+        modal.querySelector("#modal-save").onclick = () => {
+          const specDate = modal.querySelector("#active-date").value;
+          const val = specDate || Number(modal.querySelector("#active-weekday").value);
+          if (!routine.days) routine.days = [];
+          if (!routine.days.includes(val)) routine.days.push(val);
           saveState();
+          closeModal();
+          render();
         };
       });
+    };
+
+    root.querySelectorAll(".event-card-outer").forEach((card) => {
+      const idx = Number(card.dataset.evIdx);
+      card.querySelectorAll("input").forEach((inp) => {
+        const update = () => {
+          routine.events[idx][inp.dataset.field] = inp.value;
+          if (inp.dataset.field === "name") {
+            routine.events[idx].rawPeriodName = inp.value;
+          }
+          saveState();
+        };
+        inp.oninput = update;
+        inp.onchange = update;
+      });
     });
+
     root.querySelectorAll("[data-del-ev]").forEach((btn) => {
       btn.onclick = () => {
+        if (routine.events.length <= 1) {
+          alert("You must have at least one event.");
+          return;
+        }
         routine.events.splice(Number(btn.dataset.delEv), 1);
         saveState();
         render();
       };
     });
+
     root.querySelector("#btn-add-event").onclick = () => {
-      routine.events.push({ name: `Event ${routine.events.length + 1}`, startTime: "14:00", endTime: "14:50" });
+      const entered = prompt("Please enter an event name:");
+      if (!entered || !entered.trim()) return;
+      routine.events.push({
+        rawPeriodName: entered.trim(),
+        name: entered.trim(),
+        startTime: "08:40",
+        endTime: "08:45",
+      });
+      sortRoutineEvents(routine.events);
       saveState();
       render();
     };
-    root.querySelectorAll("[data-toggle-day]").forEach((btn) => {
-      btn.onclick = () => {
-        const d = Number(btn.dataset.toggleDay);
-        const days = routine.days || routine.activeDays || [];
-        const i = days.indexOf(d);
-        if (i >= 0) days.splice(i, 1);
-        else days.push(d);
-        routine.days = days.sort((a, b) => a - b);
-        saveState();
-        render();
-      };
-    });
   }
 }
 
